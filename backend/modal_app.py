@@ -19,6 +19,7 @@ import base64
 import io
 import os
 import tempfile
+import time
 import modal
 
 # =====================================================================
@@ -297,6 +298,16 @@ CIVITAI_WAN_LORAS = {
 
 VOLUME_PATH = "/models"
 vol = modal.Volume.from_name("estudio-ia-models-vol", create_if_missing=True)
+
+# Dict compartido worker <-> router web: progreso real por llamada y estado
+# del arranque del motor de video (no hay otra forma de ver dentro del boot).
+JOB_PROGRESS_DICT_NAME = "estudio-ia-job-progress"
+
+
+def _job_progress_dict():
+    return modal.Dict.from_name(
+        JOB_PROGRESS_DICT_NAME, create_if_missing=True
+    )
 
 MODAL_CREDIT_BUDGET_USD = float(
     os.environ.get("MODAL_CREDIT_BUDGET_USD", "30.00")
@@ -2297,6 +2308,7 @@ class ImageEngine:
     volumes={VOLUME_PATH: vol},
     scaledown_window=60,
     timeout=900,
+    retries=1,
 )
 class VideoEngine:
     @modal.enter()
@@ -2310,6 +2322,14 @@ class VideoEngine:
         )
         from huggingface_hub import snapshot_download
         from transformers import CLIPVisionModelWithProjection
+
+        try:
+            _job_progress_dict().put(
+                "video_engine_boot",
+                {"state": "loading", "t": time.time()},
+            )
+        except Exception:
+            pass
 
         wan_cache = f"{VOLUME_PATH}/wan21_magespace_bf16"
         lora_dir = f"{VOLUME_PATH}/wan_loras"
@@ -2367,6 +2387,30 @@ class VideoEngine:
         except Exception as e:
             print(f"Video pose model warn: {e}")
             self.pose_model = None
+
+        try:
+            _job_progress_dict().put(
+                "video_engine_boot",
+                {"state": "ready", "t": time.time()},
+            )
+        except Exception:
+            pass
+
+    @modal.method()
+    def warmup(self):
+        """Ping barato: solo corre cuando el contenedor ya terminó setup()."""
+        return {"ok": True}
+
+    def _report_job_progress(self, data: dict):
+        call_id = getattr(self, "_job_call_id", None)
+        if not call_id:
+            return
+        try:
+            _job_progress_dict().put(
+                f"job:{call_id}", {**data, "t": time.time()}
+            )
+        except Exception:
+            pass
 
     def _ensure_lora_path(self, lora_id: str):
         url = CIVITAI_WAN_LORAS.get(lora_id)
@@ -3090,6 +3134,13 @@ class VideoEngine:
         from diffusers.utils import export_to_video
         from PIL import Image
 
+        self._job_call_id = None
+        try:
+            self._job_call_id = modal.current_function_call_id()
+        except Exception:
+            pass
+        self._report_job_progress({"phase": "running"})
+
         torch.cuda.empty_cache()
 
         init_images = payload.get("init_images") or []
@@ -3301,6 +3352,21 @@ class VideoEngine:
                             )
                         except Exception as e:
                             print(f"LoRA chunk scale warn: {e}")
+                def _step_cb(
+                    pipe, step_index, timestep, callback_kwargs,
+                    _ci=chunk_idx,
+                ):
+                    self._report_job_progress(
+                        {
+                            "phase": "diffusion",
+                            "chunk": _ci,
+                            "chunks": chunks_needed,
+                            "step": step_index + 1,
+                            "steps": video_steps,
+                        }
+                    )
+                    return callback_kwargs
+
                 raw_frames = list(
                     self.pipe(
                         image=condition_img,
@@ -3312,6 +3378,7 @@ class VideoEngine:
                         guidance_scale=video_cfg,
                         num_inference_steps=video_steps,
                         generator=generator,
+                        callback_on_step_end=_step_cb,
                     ).frames[0]
                 )
                 chunk_pil = [
@@ -3353,6 +3420,8 @@ class VideoEngine:
 
         target_total = req_seconds * 16
         out_frames = all_frames[:target_total]
+
+        self._report_job_progress({"phase": "encoding"})
 
         with tempfile.NamedTemporaryFile(suffix=".mp4", delete=False) as tmp:
             tmp_path = tmp.name
@@ -3400,7 +3469,7 @@ def api():
 
         try:
             workspace = modal.Workspace.from_context()
-            summary = workspace.billing.summary()
+            summary = await workspace.billing.summary.aio()
             credits_used = Decimal("0")
             for name, amount in (summary.adjustments or {}).items():
                 if "credit" in str(name).lower():
@@ -3468,15 +3537,83 @@ def api():
         except Exception as e:
             raise HTTPException(status_code=500, detail=str(e))
 
+    @web.get("/sdapi/v1/video/warm")
+    async def video_warm():
+        """
+        Ping de calentamiento del VideoEngine.
+        - Si una llamada warmup sigue en cola, no se duplica (evita que
+          Modal escale varios contenedores A100).
+        - Si ya terminó, se lanza una nueva para comprobar que el
+          contenedor sigue vivo (una ejecución instantánea = GPU lista).
+        """
+        d = None
+        try:
+            d = _job_progress_dict()
+            cid = await d.get.aio("_video_warm_call")
+        except Exception:
+            cid = None
+
+        if cid:
+            fc = modal.FunctionCall.from_id(cid)
+            try:
+                await fc.get.aio(timeout=0)
+            except TimeoutError:
+                return {"ready": False, "booting": True}
+            except Exception:
+                try:
+                    if d is not None:
+                        await d.pop.aio("_video_warm_call")
+                except Exception:
+                    pass
+
+        call = await VideoEngine().warmup.spawn.aio()
+        try:
+            if d is not None:
+                await d.put.aio("_video_warm_call", call.object_id)
+        except Exception:
+            pass
+        try:
+            await call.get.aio(timeout=2.0)
+            return {"ready": True}
+        except TimeoutError:
+            return {"ready": False, "booting": True}
+        except Exception as e:
+            return {"ready": False, "booting": True, "error": str(e)}
+
     @web.get("/sdapi/v1/job/status/{call_id}")
     async def get_async_job_status(call_id: str, media_type: str = "image"):
         fc = modal.FunctionCall.from_id(call_id)
         try:
             result_b64 = await fc.get.aio(timeout=0)
         except TimeoutError:
-            return {"status": "processing"}
+            progress = None
+            try:
+                d = _job_progress_dict()
+                progress = await d.get.aio(f"job:{call_id}")
+                if progress is None and media_type == "video":
+                    boot = await d.get.aio("video_engine_boot") or {}
+                    boot_age = time.time() - float(boot.get("t") or 0)
+                    if boot.get("state") == "loading" and boot_age < 1200:
+                        progress = {"phase": "setup"}
+                    else:
+                        progress = {"phase": "queued"}
+            except Exception:
+                pass
+            resp = {"status": "processing"}
+            if progress:
+                resp["progress"] = progress
+            return resp
         except Exception as e:
+            try:
+                await _job_progress_dict().pop.aio(f"job:{call_id}")
+            except Exception:
+                pass
             return {"status": "failed", "error": str(e)}
+
+        try:
+            await _job_progress_dict().pop.aio(f"job:{call_id}")
+        except Exception:
+            pass
 
         if media_type == "video":
             return {

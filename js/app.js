@@ -31,7 +31,12 @@
         billingCheckPromise: null,
         lastBillingStatus: null,
         lastImageGpuWarmAt: 0,
-        lastVideoGpuWarmAt: 0
+        lastVideoGpuWarmAt: 0,
+        videoGpuReady: false,
+        videoWarmTimer: null,
+        videoWarmIdleUntil: 0,
+        submittingGeneration: false,
+        activeJobSignature: null
     };
 
     const mediaObjectUrls = new Map();
@@ -666,6 +671,175 @@
         renderPresets();
     }
 
+    // La GPU de video (A100) solo se declara lista cuando una llamada
+    // warmup real se ejecutó en el contenedor — así el modelo ya está
+    // cargado y el trabajo no muere esperando en cola durante el arranque.
+    const VIDEO_WARM_IDLE_MS = 2 * 60 * 1000;
+    let videoGateDisabled = false;
+    let submitBusyDisabled = false;
+
+    function setSubmitBusy(busy) {
+        const btn = document.getElementById('generateBtn');
+        if (!btn) return;
+        if (busy) {
+            const label = btn.querySelector('span');
+            if (label) label.textContent = '📨 Enviando a la GPU…';
+            if (!btn.disabled) {
+                btn.disabled = true;
+                submitBusyDisabled = true;
+            }
+        } else {
+            if (submitBusyDisabled) {
+                btn.disabled = false;
+                submitBusyDisabled = false;
+            }
+            refreshVideoGate();
+        }
+    }
+
+    // Huella de un trabajo para bloquear duplicados exactos (mismo preset,
+    // prompt, duración e imágenes) ya encolados o en ejecución.
+    function jobSignature(job) {
+        const fp = job.imageQueue
+            .map((it) => `${it.dataUrl.length}:${it.dataUrl.slice(90, 130)}`)
+            .join(',');
+        return [
+            job.isVideoMode ? 'v' : 'i',
+            job.preset ? job.preset.id : 'custom',
+            job.prompt,
+            job.videoDurationSeconds,
+            job.draftMode ? 'd' : '',
+            fp
+        ].join('|');
+    }
+
+    function isVideoPresetActive() {
+        return Boolean(
+            state.currentPreset && state.currentPreset.category === 'video'
+        );
+    }
+
+    function stopVideoWarm() {
+        if (state.videoWarmTimer) {
+            clearInterval(state.videoWarmTimer);
+            state.videoWarmTimer = null;
+        }
+    }
+
+    function refreshVideoGate() {
+        const btn = document.getElementById('generateBtn');
+        const warmEl = document.getElementById('gpuWarmStatus');
+        const active = isVideoPresetActive();
+        // Solo bloquea mientras el loop de warm está vivo: se desbloquea
+        // solo al llegar "ready". Si el loop murió por inactividad el botón
+        // queda habilitado y el propio clic reactiva el calentamiento.
+        const booting =
+            active && !state.videoGpuReady && Boolean(state.videoWarmTimer);
+        const dormant =
+            active && !state.videoGpuReady && !state.videoWarmTimer;
+        if (btn) {
+            if (booting) {
+                btn.disabled = true;
+                videoGateDisabled = true;
+            } else if (videoGateDisabled) {
+                btn.disabled = false;
+                videoGateDisabled = false;
+            }
+            const label = btn.querySelector('span');
+            if (label) {
+                const busyCount =
+                    state.generationQueue.length + (state.isGenerating ? 1 : 0);
+                if (booting) {
+                    label.textContent = '⏳ 3. Generar — esperando GPU…';
+                } else if (busyCount > 0) {
+                    label.textContent =
+                        `🎬 Generando… · ${busyCount} trabajo(s)`;
+                } else if (dormant) {
+                    label.textContent = '✨ 3. Generar (GPU dormida)';
+                } else {
+                    label.textContent = '✨ 3. Generar';
+                }
+            }
+        }
+        if (warmEl) {
+            if (!active) {
+                warmEl.classList.add('hidden');
+            } else {
+                warmEl.classList.remove('hidden');
+                if (state.videoGpuReady) {
+                    warmEl.textContent = '🟢 GPU de video lista (A100 caliente)';
+                    warmEl.className =
+                        'text-[11px] text-center font-medium text-emerald-400';
+                } else if (dormant) {
+                    warmEl.textContent =
+                        '⚪ GPU dormida por inactividad — al generar se reactivará sola';
+                    warmEl.className =
+                        'text-[11px] text-center font-medium text-slate-400';
+                } else {
+                    warmEl.textContent =
+                        '🟠 Arrancando GPU de video — en frío puede tardar varios minutos';
+                    warmEl.className =
+                        'text-[11px] text-center font-medium text-amber-400';
+                }
+            }
+        }
+    }
+
+    function ensureVideoGpuWarm() {
+        if (!isVideoPresetActive()) return;
+        state.videoWarmIdleUntil = Date.now() + VIDEO_WARM_IDLE_MS;
+        if (state.videoWarmTimer) {
+            refreshVideoGate();
+            return;
+        }
+        const tick = async () => {
+            if (!isVideoPresetActive()) {
+                stopVideoWarm();
+                refreshVideoGate();
+                return;
+            }
+            if (state.isGenerating) {
+                // El trabajo mantiene viva la GPU; los pings solo
+                // harían cola detrás de él sin aportar nada.
+                refreshVideoGate();
+                return;
+            }
+            if (Date.now() > state.videoWarmIdleUntil) {
+                // No mantener la A100 encendida con la pestaña olvidada.
+                // El botón queda "dormido": el siguiente clic reactiva.
+                stopVideoWarm();
+                state.videoGpuReady = false;
+                refreshVideoGate();
+                return;
+            }
+            const apiInput = document.getElementById('apiUrl');
+            const rawUrl = apiInput ? apiInput.value.trim() : '';
+            if (!rawUrl) return;
+            const res = await StudioAI.Api.warmVideoGpu(rawUrl);
+            if (res && res.unsupported) {
+                // Backend sin /video/warm: liberar el gate y dejar de sondear
+                state.videoGpuReady = true;
+                stopVideoWarm();
+                refreshVideoGate();
+                return;
+            }
+            if (res && res.ready && !state.videoGpuReady) {
+                state.videoGpuReady = true;
+                showMessage('🟢 GPU de video lista — ya puedes generar.');
+            } else if (
+                res && !res.ready && !res.unreachable && !state.isGenerating
+            ) {
+                state.videoGpuReady = false;
+            }
+            refreshVideoGate();
+        };
+        tick().catch(() => {});
+        state.videoWarmTimer = setInterval(() => {
+            tick().catch(() => {});
+        }, 10000);
+        refreshVideoGate();
+    }
+
     function selectPreset(id) {
         const preset = StudioAI.Config.getPresetById(id);
         if (!preset) return;
@@ -712,6 +886,14 @@
         renderPresets();
 
         setViewerMode(preset.category === 'video' ? 'video' : 'compare');
+
+        if (preset.category === 'video') {
+            ensureVideoGpuWarm();
+        } else {
+            stopVideoWarm();
+            state.videoGpuReady = false;
+        }
+        refreshVideoGate();
     }
 
     function setViewerMode(mode) {
@@ -1265,6 +1447,7 @@
         state.isGenerating = true;
         const generateBtn = document.getElementById('generateBtn');
         if (generateBtn) generateBtn.disabled = true;
+        refreshVideoGate();
         showMessage(`⏳ Recuperando la generación en curso (${job.presetName})...`);
         try {
             const response = await StudioAI.Api.resumeJob(job.rawUrl, job.callId, job.mediaType);
@@ -1283,6 +1466,7 @@
             await StudioAI.Storage.saveSetting(PENDING_JOB_KEY, null);
             state.isGenerating = false;
             if (generateBtn) generateBtn.disabled = false;
+            refreshVideoGate();
             refreshBillingStatus(job.rawUrl).catch(() => {});
             if (state.generationQueue.length) {
                 drainGenerationQueue().catch(() => {});
@@ -1291,6 +1475,18 @@
     }
 
     async function generateMedia() {
+        if (state.submittingGeneration) return;
+        state.submittingGeneration = true;
+        setSubmitBusy(true);
+        try {
+            await generateMediaInner();
+        } finally {
+            state.submittingGeneration = false;
+            setSubmitBusy(false);
+        }
+    }
+
+    async function generateMediaInner() {
         const apiInput = document.getElementById('apiUrl');
         const promptInput = document.getElementById('prompt');
         const stepsInput = document.getElementById('steps');
@@ -1337,6 +1533,25 @@
                 true
             );
             return;
+        }
+
+        if (isVideoMode && !state.videoGpuReady) {
+            ensureVideoGpuWarm();
+            // Chequeo rápido: si el contenedor sigue vivo pese a estar
+            // "dormida" la UI, se deja pasar sin esperar otro ciclo.
+            const warmNow = await StudioAI.Api.warmVideoGpu(rawUrl);
+            if (!warmNow || !warmNow.ready) {
+                showMessage(
+                    'La GPU de video aún está arrancando. Espera al indicador verde — enviar antes solo la hace colgar en cola.',
+                    true
+                );
+                return;
+            }
+            state.videoGpuReady = true;
+            refreshVideoGate();
+        }
+        if (isVideoMode) {
+            state.videoWarmIdleUntil = Date.now() + VIDEO_WARM_IDLE_MS;
         }
 
         const imageQueue = isVideoMode && state.uploadedImages.length > 1
@@ -1387,13 +1602,31 @@
             presetTitle: state.currentPreset ? state.currentPreset.name : 'Personalizado'
         };
 
+        job.signature = jobSignature(job);
+        const dupPending = state.generationQueue.some(
+            (j) => j.signature === job.signature
+        );
+        const dupRunning = state.activeJobSignature === job.signature;
+        if (dupPending || dupRunning) {
+            showMessage(
+                `⚠️ Esa misma generación ya está ${dupRunning ? 'en curso' : 'en cola'} — no se envió un duplicado.`,
+                true
+            );
+            return;
+        }
+
         state.generationQueue.push(job);
         if (state.isGenerating) {
             showMessage(
                 `📥 "${job.presetTitle}" encolado — ${state.generationQueue.length} trabajo(s) en espera.`
             );
+            refreshVideoGate();
             return;
         }
+        showMessage(
+            `📨 "${job.presetTitle}" enviado — sigue el progreso en la barra de abajo.`
+        );
+        refreshVideoGate();
         drainGenerationQueue().catch(() => {});
     }
 
@@ -1407,6 +1640,7 @@
             loadingEl.classList.add('flex');
         }
         if (inlineBox) inlineBox.classList.remove('hidden');
+        refreshVideoGate();
         try {
             while (state.generationQueue.length) {
                 const job = state.generationQueue.shift();
@@ -1414,6 +1648,7 @@
             }
         } finally {
             state.isGenerating = false;
+            refreshVideoGate();
             if (loadingEl) {
                 loadingEl.classList.add('hidden');
                 loadingEl.classList.remove('flex');
@@ -1427,6 +1662,7 @@
     }
 
     async function runGenerationJob(job) {
+        state.activeJobSignature = job.signature || null;
         const {
             rawUrl,
             prompt,
@@ -1481,6 +1717,66 @@
 
         const startMs = Date.now();
         let batchIndex = 0;
+        let lastServerProgressAt = 0;
+
+        const videoSubText = () =>
+            imageQueue.length > 1
+                ? `Video ${batchIndex + 1}/${imageQueue.length} · Wan 2.1 I2V`
+                : 'Wan 2.1 I2V · progreso real desde la GPU';
+
+        const handleServerProgress = (prog) => {
+            if (!prog || !isVideoMode) return;
+            lastServerProgressAt = Date.now();
+            const elapsedSec = Math.max(
+                1, Math.floor((Date.now() - startMs) / 1000)
+            );
+            const eta = `Transcurrido: ${elapsedSec}s`;
+            if (prog.phase === 'queued') {
+                setProgressUi(
+                    3,
+                    'Fase 1/3: Esperando GPU A100 disponible en Modal...',
+                    `En cola · ${eta}`,
+                    videoSubText()
+                );
+            } else if (prog.phase === 'setup') {
+                setProgressUi(
+                    6,
+                    'Fase 1/3: Cargando modelo Wan 2.1 en la GPU (arranque en frío)...',
+                    `Cargando pesos · ${eta}`,
+                    videoSubText()
+                );
+            } else if (prog.phase === 'running') {
+                setProgressUi(
+                    10,
+                    'Fase 2/3: Preparando imagen, prompt y LoRA en GPU...',
+                    eta,
+                    videoSubText()
+                );
+            } else if (prog.phase === 'diffusion') {
+                const chunks = Math.max(1, prog.chunks || 1);
+                const stepsN = Math.max(1, prog.steps || 1);
+                const stepFrac = Math.min(1, (prog.step || 0) / stepsN);
+                const overall = ((prog.chunk || 0) + stepFrac) / chunks;
+                const segLabel =
+                    chunks > 1
+                        ? ` · segmento ${(prog.chunk || 0) + 1}/${chunks}`
+                        : '';
+                setProgressUi(
+                    12 + overall * 80,
+                    `Fase 2/3: Animando fotogramas — paso ${prog.step}/${stepsN}${segLabel}`,
+                    eta,
+                    videoSubText()
+                );
+            } else if (prog.phase === 'encoding') {
+                setProgressUi(
+                    95,
+                    'Fase 3/3: Codificando archivo de video MP4...',
+                    eta,
+                    videoSubText()
+                );
+            }
+        };
+
         const setProgressUi = (pctValue, phaseText, etaText, subText) => {
             const clampedPct = Math.max(0, Math.min(100, Math.round(pctValue)));
             if (inlineBar) inlineBar.style.width = `${clampedPct}%`;
@@ -1495,6 +1791,15 @@
         };
 
         const updateProgressTick = () => {
+            // Con progreso real del backend (reciente), la barra simulada
+            // no pisa los datos reales; si deja de llegar, retoma el fallback.
+            if (
+                isVideoMode &&
+                lastServerProgressAt &&
+                Date.now() - lastServerProgressAt < 12000
+            ) {
+                return;
+            }
             const elapsedSec = (Date.now() - startMs) / 1000;
             const elapsedInt = Math.floor(elapsedSec);
             const remainingSec = Math.max(1, Math.ceil(estTotalSec - elapsedSec));
@@ -1637,7 +1942,8 @@
                 : null,
             extendRatio: job.preset
                 ? job.preset.extendRatio
-                : null
+                : null,
+            onProgress: isVideoMode ? handleServerProgress : null
         };
 
         const isBatch = imageQueue.length > 1;
@@ -1721,6 +2027,8 @@
             StudioAI.Storage.saveSetting(PENDING_JOB_KEY, null);
             refreshBillingStatus(rawUrl).catch(() => {});
             clearInterval(timerInterval);
+            state.activeJobSignature = null;
+            refreshVideoGate();
         }
     }
 

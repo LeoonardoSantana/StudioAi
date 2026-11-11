@@ -164,7 +164,7 @@
         return mediaType === 'video' ? 1080000 : 480000;
     }
 
-    async function pollJobUntilDone(apiUrl, callId, mediaType, maxWaitMs = getMaxWaitMs(mediaType)) {
+    async function pollJobUntilDone(apiUrl, callId, mediaType, maxWaitMs = getMaxWaitMs(mediaType), onProgress = null) {
         const startTime = Date.now();
         while (Date.now() - startTime < maxWaitMs) {
             await sleep(2500);
@@ -184,6 +184,13 @@
 
                 const statusData = await statusRes.json();
                 if (statusData.status === 'processing') {
+                    if (typeof onProgress === 'function' && statusData.progress) {
+                        try {
+                            onProgress(statusData.progress);
+                        } catch (e) {
+                            // El progreso es informativo; no debe romper el polling
+                        }
+                    }
                     continue;
                 }
 
@@ -236,13 +243,51 @@
      * Retoma un trabajo ya enviado (p. ej. si iOS recargó la pestaña mientras
      * la GPU generaba) para no perder un resultado que ya se pagó.
      */
-    async function resumeJob(rawUrl, callId, mediaType, dims = null) {
+    async function resumeJob(rawUrl, callId, mediaType, dims = null, onProgress = null) {
         const apiUrl = normalizeUrl(rawUrl);
         try {
-            const data = await pollJobUntilDone(apiUrl, callId, mediaType);
+            const data = await pollJobUntilDone(
+                apiUrl, callId, mediaType,
+                getMaxWaitMs(mediaType), onProgress
+            );
             return await buildMediaResult(data, dims);
         } catch (err) {
             return { ok: false, dimensions: dims, error: err };
+        }
+    }
+
+    /**
+     * Ping de calentamiento de la GPU de video. Una respuesta ready=true
+     * significa que el contenedor A100 está vivo con el modelo cargado.
+     */
+    async function warmVideoGpu(rawUrl) {
+        const apiUrl = normalizeUrl(rawUrl);
+        if (!apiUrl) return { ready: false, unreachable: true };
+        try {
+            const res = await fetchWithTimeout(
+                `${apiUrl}/sdapi/v1/video/warm`,
+                {
+                    method: 'GET',
+                    headers: { 'Bypass-Tunnel-Reminder': 'true' }
+                },
+                35000
+            );
+            if (res.status === 404) {
+                // Backend viejo sin endpoint de warm: no se puede saber
+                // el estado de la GPU; no bloquear la generación.
+                return { ready: false, unsupported: true };
+            }
+            if (!res.ok) {
+                return { ready: false, unreachable: res.status >= 500 };
+            }
+            const data = await res.json();
+            return {
+                ready: Boolean(data.ready),
+                booting: Boolean(data.booting),
+                error: data.error || null
+            };
+        } catch (e) {
+            return { ready: false, unreachable: true };
         }
     }
 
@@ -280,7 +325,8 @@
             outpaintControlScale,
             refineStrength,
             extendRatio,
-            onSubmitted
+            onSubmitted,
+            onProgress
         } = params;
 
         const apiUrl = normalizeUrl(rawUrl);
@@ -415,7 +461,10 @@
                         // Guardar el trabajo pendiente es opcional
                     }
                 }
-                data = await pollJobUntilDone(apiUrl, submitJson.call_id, jobMediaType);
+                data = await pollJobUntilDone(
+                    apiUrl, submitJson.call_id, jobMediaType,
+                    getMaxWaitMs(jobMediaType), onProgress
+                );
             } else {
                 if (submitRes.status === 402 || submitRes.status === 403) {
                     const detail = await submitRes.json().catch(() => ({}));
@@ -465,6 +514,7 @@
         computeTargetDimensions,
         checkServerStatus,
         checkBillingStatus,
+        warmVideoGpu,
         generateMedia
     };
 })(window);
