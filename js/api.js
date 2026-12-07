@@ -418,6 +418,14 @@
             }
         }
 
+        // Idempotencia: los reintentos de submit de abajo reusan el mismo
+        // id; si el primero llego al servidor y solo se perdio la respuesta,
+        // el backend devuelve el call_id original en vez de cobrar dos veces.
+        payload.client_job_id =
+            typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+                ? crypto.randomUUID()
+                : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
         try {
             // 1. Intentar envío por cola asíncrona (responde en <0.1s y evita "Load failed")
             // Reintentos: un fetch abortado (pestaña suspendida en iOS,

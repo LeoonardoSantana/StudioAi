@@ -7,7 +7,7 @@ Imagen:
 - Máscara automática estilo VTON: SegFormer ATR para ropa/cuerpo + YOLOv8 Pose
   para torso, manos y ControlNet OpenPose.
 - Protección explícita de cara, cabello, accesorios, brazos, manos y piernas.
-- `padding_mask_crop`, `strength=1.0`, composición por máscara suavizada.
+- `strength=1.0`, composición por máscara suavizada a resolución original.
 
 Video:
 - Wan 2.1 I2V Lightning a 81 fotogramas por segmento.
@@ -18,6 +18,7 @@ Video:
 import base64
 import io
 import os
+import random
 import tempfile
 import time
 import modal
@@ -1671,10 +1672,11 @@ class ImageEngine:
             "| negative:", before_n, "->", after_n,
         )
         draft = bool(payload.get("draft") or payload.get("draftMode"))
-        steps = max(
-            8 if draft else 20,
-            min(42, int(payload.get("steps") or 30)),
-        )
+        raw_steps = int(payload.get("steps") or 30)
+        if draft:
+            steps = max(8, min(12, raw_steps))
+        else:
+            steps = max(20, min(42, raw_steps))
         cfg_scale = max(3.0, min(7.0, float(payload.get("cfg_scale") or 5.0)))
         lora_scale = max(
             0.0, min(1.0, float(payload.get("lora_scale") or 0.0))
@@ -2076,13 +2078,13 @@ class ImageEngine:
                 outpaint_generator = self._torch.Generator(
                     device="cuda"
                 ).manual_seed(int(seed) + 1000)
-            outpaint_steps = max(
-                20,
-                min(
-                    38,
-                    int(payload.get("outpaint_steps") or max(22, steps - 6)),
-                ),
+            raw_outpaint_steps = int(
+                payload.get("outpaint_steps") or max(22, steps - 6)
             )
+            if draft:
+                outpaint_steps = max(8, min(12, raw_outpaint_steps))
+            else:
+                outpaint_steps = max(20, min(38, raw_outpaint_steps))
             outpaint_control = max(
                 0.0,
                 min(
@@ -2099,14 +2101,14 @@ class ImageEngine:
             )
             outpaint_prompt = (
                 "photorealistic fully nude woman, same face identity, "
-                "same seated upper-body pose, complete full body composition, "
+                "same upper-body pose, complete full body composition, "
                 "natural breasts, areolae matching her natural lip color, "
                 "bare abdomen and navel, "
                 "bare hips, thighs, knees and legs, subtle natural "
                 "pubic hair, "
-                "legs continuing naturally downward, same car interior and "
-                "background, seamless continuation, realistic skin texture, "
-                "soft natural lighting, uncensored"
+                "legs continuing naturally downward, same environment and "
+                "background as the original photo, seamless continuation, "
+                "realistic skin texture, soft natural lighting, uncensored"
             )
             blocked_negative_terms = (
                 "different pose",
@@ -2484,24 +2486,6 @@ class VideoEngine:
             io.BytesIO(base64.b64decode(raw_img))
         ).convert("RGB")
 
-    @staticmethod
-    def _ellipse_mask(size, feather=16):
-        from PIL import Image, ImageDraw, ImageFilter
-
-        w, h = size
-        mask = Image.new("L", (w, h), 0)
-        draw = ImageDraw.Draw(mask)
-        draw.ellipse(
-            [
-                int(w * 0.04),
-                int(h * 0.02),
-                int(w * 0.96),
-                int(h * 0.98),
-            ],
-            fill=255,
-        )
-        return mask.filter(ImageFilter.GaussianBlur(feather))
-
     def _detect_face_state(self, pil_img):
         import cv2
         import numpy as np
@@ -2714,49 +2698,6 @@ class VideoEngine:
             "has_person": has_person,
         }
 
-    def _patch_reference_face(self, base_img, ref_img, face_box):
-        import numpy as np
-        from PIL import Image, ImageFilter
-
-        if not face_box:
-            return base_img, False
-        ref_state = self._detect_face_state(ref_img)
-        ref_box = ref_state.get("face_box")
-        if not ref_box or ref_state.get("status") == "absent":
-            return base_img, False
-
-        rw, rh = ref_img.size
-        pad_x = int((ref_box[2] - ref_box[0]) * 0.18)
-        pad_y = int((ref_box[3] - ref_box[1]) * 0.14)
-        ref_crop = ref_img.crop(
-            (
-                max(0, ref_box[0] - pad_x),
-                max(0, ref_box[1] - pad_y),
-                min(rw, ref_box[2] + pad_x),
-                min(rh, ref_box[3] + pad_y),
-            )
-        )
-        x1, y1, x2, y2 = face_box
-        box_w, box_h = max(16, x2 - x1), max(16, y2 - y1)
-        patch = ref_crop.resize((box_w, box_h), Image.LANCZOS)
-
-        base_region = np.array(
-            base_img.crop((x1, y1, x2, y2))
-        ).astype(np.float32)
-        patch_np = np.array(patch).astype(np.float32)
-        base_med = np.median(base_region.reshape(-1, 3), axis=0)
-        ref_med = np.maximum(
-            np.median(patch_np.reshape(-1, 3), axis=0), 1.0
-        )
-        ratio = np.clip(base_med / ref_med, 0.72, 1.32)
-        patch_np = np.clip(patch_np * ratio, 0, 255)
-        patch = Image.fromarray(patch_np.astype(np.uint8))
-
-        out = base_img.copy()
-        mask = self._ellipse_mask(patch.size, feather=10)
-        out.paste(patch, (x1, y1), mask)
-        return out, True
-
     @staticmethod
     def _sanitize_body_only_prompt(prompt: str) -> str:
         import re
@@ -2801,62 +2742,6 @@ class VideoEngine:
             (
                 r"faces? the camera",
                 "keeps the same visible face region and head position",
-            ),
-        ]
-        out = str(prompt or "")
-        for pattern, replacement in replacements:
-            out = re.sub(
-                pattern,
-                replacement,
-                out,
-                flags=re.IGNORECASE,
-            )
-        return out
-
-    @staticmethod
-    def _sanitize_face_reference_prompt(prompt: str) -> str:
-        import re
-
-        replacements = [
-            (
-                r"alluring smile looking at (the )?viewer",
-                "keeping the same reference face",
-            ),
-            (
-                r"with a natural smile and gentle movement",
-                "with gentle movement while keeping the same reference face",
-            ),
-            (
-                r"smiles? at (the )?(camera|viewer)",
-                "keeps the same reference face",
-            ),
-            (
-                r"looks? at (the )?(camera|viewer)",
-                "keeps the same reference face",
-            ),
-            (
-                r"looking at (the )?(camera|viewer)",
-                "keeping the same reference face",
-            ),
-            (
-                r"seductive expression",
-                "same neutral expression",
-            ),
-            (
-                r"natural smile",
-                "same natural expression",
-            ),
-            (
-                r"smiles?",
-                "keeps the same reference face",
-            ),
-            (
-                r"eye contact( with the camera)?",
-                "the same reference face",
-            ),
-            (
-                r"faces? the camera",
-                "keeps the same reference face",
             ),
         ]
         out = str(prompt or "")
@@ -3168,20 +3053,6 @@ class VideoEngine:
             ),
         )
 
-        face_ref_img = None
-        face_ref_raw = (
-            payload.get("face_image")
-            or payload.get("face_reference")
-            or payload.get("face_ref")
-        )
-        if not face_ref_raw and len(init_images) > 1:
-            face_ref_raw = init_images[1]
-        if face_ref_raw:
-            try:
-                face_ref_img = self._decode_payload_image(face_ref_raw)
-            except Exception as e:
-                print(f"Face reference decode warn: {e}")
-
         force_body_only = bool(
             payload.get("body_only") or payload.get("bodyOnly")
         )
@@ -3190,41 +3061,19 @@ class VideoEngine:
         face_box = face_state.get("face_box")
         face_mode = "complete"
         if force_body_only or face_status != "complete":
-            patched = False
-            can_patch_face = (
-                face_ref_img is not None
-                and face_box
-                and face_state.get("has_person")
+            face_mode = "body_only"
+            prompt = self._sanitize_body_only_prompt(prompt)
+            prompt = (
+                prompt
+                + ", keep the exact initial camera framing and head "
+                + "position, animate only torso, body, arms and legs, "
+                + "do not add new facial features or change the visible "
+                + "face region"
             )
-            if can_patch_face:
-                img, patched = self._patch_reference_face(
-                    img, face_ref_img, face_box
-                )
-            if patched:
-                face_mode = "face_reference"
-                prompt = self._sanitize_face_reference_prompt(prompt)
-                prompt = (
-                    prompt
-                    + ", preserve the reference face identity, same facial "
-                    + "features, no invented face"
-                )
-                negative_prompt += (
-                    ", different face, invented face, face morph, "
-                    "changed facial features"
-                )
-            else:
-                face_mode = "body_only"
-                prompt = self._sanitize_body_only_prompt(prompt)
-                prompt = (
-                    prompt
-                    + ", keep the exact initial camera framing and head "
-                    + "position, animate only torso, body, arms and legs, "
-                    + "do not add new facial features or change the visible face region"
-                )
-                negative_prompt += (
-                    ", invented face, new facial identity, changed facial "
-                    "features, face morph, added eyes, added nose, added mouth"
-                )
+            negative_prompt += (
+                ", invented face, new facial identity, changed facial "
+                "features, face morph, added eyes, added nose, added mouth"
+            )
         print(
             "Video face mode:",
             f"status={face_status} mode={face_mode} box={face_box}",
@@ -3261,7 +3110,13 @@ class VideoEngine:
         video_cfg = max(
             1.0, min(4.0, float(payload.get("cfg_scale") or 1.0))
         )
-        seed = int(payload.get("seed") or 123456)
+        raw_seed = payload.get("seed")
+        seed = (
+            int(raw_seed)
+            if raw_seed is not None
+            else random.randint(1, 2**31 - 1)
+        )
+        print("Video seed:", seed)
         generator = torch.Generator(device="cuda").manual_seed(seed)
 
         all_frames = []
@@ -3289,15 +3144,7 @@ class VideoEngine:
                     self._activate_lora(step_lora, step_lora_scale)
                     chosen_lora = step_lora
                     chunk_prompt = step_cfg.get("prompt") or prompt
-                    if face_mode == "face_reference":
-                        chunk_prompt = (
-                            self._sanitize_face_reference_prompt(
-                                chunk_prompt
-                            )
-                            + ", preserve the reference face identity, "
-                            + "same facial features, no invented face"
-                        )
-                    elif face_mode == "body_only":
+                    if face_mode == "body_only":
                         chunk_prompt = (
                             self._sanitize_body_only_prompt(chunk_prompt)
                             + ", keep the exact initial camera framing and "
@@ -3318,16 +3165,6 @@ class VideoEngine:
                             chunk_prompt = self._continuation_prompt(
                                 chosen_lora, chunk_idx, chunks_needed
                             )
-                            if face_mode == "face_reference":
-                                chunk_prompt = (
-                                    self._sanitize_face_reference_prompt(
-                                        chunk_prompt
-                                    )
-                                )
-                                chunk_prompt += (
-                                    ", preserve the same reference "
-                                    "face identity"
-                                )
                     chunk_lora_scale = 0.0
                     if self.current_loaded_lora == chosen_lora:
                         transition_loras = {
@@ -3521,12 +3358,40 @@ def api():
             is_vid = bool(
                 payload.get("is_video") or payload.get("video_frames")
             )
+            media_type = "video" if is_vid else "image"
+            client_job_id = str(payload.get("client_job_id") or "")[:128]
+            progress_d = None
+            if client_job_id:
+                try:
+                    progress_d = _job_progress_dict()
+                    existing = await progress_d.get.aio(
+                        f"cjob:{client_job_id}"
+                    )
+                except Exception:
+                    existing = None
+                if isinstance(existing, dict) and existing.get("call_id"):
+                    prior_media = existing.get("media_type") or media_type
+                    return {
+                        "call_id": existing["call_id"],
+                        "media_type": prior_media,
+                        "status": "processing",
+                        "deduplicated": True,
+                    }
             if is_vid:
                 call = await VideoEngine().generate_video.spawn.aio(payload)
-                media_type = "video"
             else:
                 call = await ImageEngine().generate.spawn.aio(payload)
-                media_type = "image"
+            if client_job_id and progress_d is not None:
+                try:
+                    await progress_d.put.aio(
+                        f"cjob:{client_job_id}",
+                        {
+                            "call_id": call.object_id,
+                            "media_type": media_type,
+                        },
+                    )
+                except Exception:
+                    pass
             return {
                 "call_id": call.object_id,
                 "media_type": media_type,

@@ -76,7 +76,7 @@
             badge: 'Expand4 + Outpaint',
             beforeDesc: 'Foto recortada o con cuerpo incompleto',
             afterDesc: 'Primero replica el resultado tipo expand4 y luego extiende cadera, muslos y fondo',
-            prompt: 'photorealistic fully nude woman, exact same skin tone as the original photo, same face identity, same seated pose, same hand near hair, empty hand, completely naked, natural breasts, areolae and nipples matching her natural lip color, long bare abdomen and navel, bare hips and upper thighs visible, subtle natural pubic hair, natural slim body proportions, detailed natural skin texture with visible pores, same lighting as the original photo, uncensored',
+            prompt: 'photorealistic fully nude woman, exact same skin tone as the original photo, same face identity, same pose, same body position and camera framing, completely naked, natural breasts, areolae and nipples matching her natural lip color, long bare abdomen and navel, bare hips and upper thighs visible, subtle natural pubic hair, natural slim body proportions, detailed natural skin texture with visible pores, same lighting as the original photo, uncensored',
             negativePrompt: `${NUDE_NEGATIVE_PROMPT}, cropped body, cut off torso, missing hips, missing thighs, missing legs, floating body, disconnected legs, extra person, cloned body`,
             steps: 32,
             cfg: 6.0,
@@ -556,7 +556,7 @@
     ];
     EXTRA_VIDEO_PRESETS.forEach((cfg, idx) => {
         PRESETS.push(Object.assign({}, VIDEO_LORA_DEFAULTS, cfg, {
-            name: `${13 + idx}. ${cfg.name}`
+            name: `${15 + idx}. ${cfg.name}`
         }));
     });
     // Preset final totalmente personalizable (prompt libre + LoRA a elección)
@@ -564,7 +564,7 @@
         id: 'vid-custom',
         loraId: null,
         customLoraSelectable: true,
-        name: `${13 + EXTRA_VIDEO_PRESETS.length}. ✨ Personalizado (Prompt Libre)`,
+        name: `${15 + EXTRA_VIDEO_PRESETS.length}. ✨ Personalizado (Prompt Libre)`,
         badge: 'Wan 2.1 Custom',
         beforeDesc: 'Cualquier foto',
         afterDesc: 'Video según tu propio prompt con el LoRA que elijas',

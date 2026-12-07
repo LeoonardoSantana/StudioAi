@@ -5,7 +5,7 @@ assets/presets/video/<preset_id>/preview-5s.gif
 
 Uso:
     python3 tools/gen_preview_gifs.py              # genera la lista PRESETS
-    python3 tools/gen_preview_gifs.py vid-cowgirl  # solo ese preset
+    python3 tools/gen_preview_gifs.py vid-loop     # solo ese preset
 
 Requiere: pip install imageio-ffmpeg (ffmpeg estático, sin brew).
 """
@@ -21,7 +21,10 @@ import urllib.request
 
 import imageio_ffmpeg
 
-API = "https://leoonardo170--estudio-ia-serverless-api.us-east.modal.run"
+API = os.environ.get(
+    "STUDIO_API",
+    "https://leoonardo170--estudio-ia-serverless-api.us-east.modal.run",
+)
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IMG_PATH = os.environ.get(
     "GEN_IMG", os.path.join(ROOT, "pruebas", "reference.JPG")
@@ -41,48 +44,53 @@ WAN_NEGATIVE = (
 # (preset_id, lora_id, prompt) — prompts copiados de js/presets.js
 PRESETS = [
     ("vid-breathing", "str1p",
-     "str1p. The woman starts fully clothed, looks at the camera, slowly "
-     "lifts her top and takes it off, revealing her bare breasts. She "
-     "finishes topless with a natural smile and gentle movement. Sexy "
-     "video, uncensored, static camera, no camera movement. str1p"),
+     "str1p. The woman starts fully clothed, looks at the camera, slides "
+     "her top down past her shoulders and chest instead of pulling it "
+     "over her head, the fabric moving away from her face and never "
+     "covering it, revealing her bare breasts. She finishes topless, "
+     "keeping her exact original facial expression throughout. She "
+     "stays turned toward the camera the whole time, keeping the same "
+     "body orientation as the original photo, and ends in a pose very "
+     "close to her original position. Sexy video, uncensored, static "
+     "camera, no camera movement. str1p"),
     ("vid-camera", "tittydrop",
-     "tittydrop. The woman starts with her top down, then pulls it up to "
-     "reveal her bare breasts, lets them drop naturally with realistic "
-     "bounce and physics, then smiles at the camera. Static camera, no "
-     "zoom, realistic skin texture, uncensored. tittydrop"),
-    ("vid-turn", "clothes_on_off",
-     "clothes_on_off. The video starts with the woman fully clothed. She "
-     "reaches toward the lens and covers the view with her hand. When she "
-     "removes her hand she is completely naked in the same pose and "
-     "background, showing bare breasts and vulva. Static camera, no zoom, "
-     "realistic detail, HD. clothes_on_off"),
+     "tittydrop. The woman slides the straps of her top off her "
+     "shoulders and pulls the top down past her chest, letting her bare "
+     "breasts drop out naturally with realistic bounce and physics, "
+     "then keeps pulling the top down to her waist, ending completely "
+     "topless with her breasts fully bare and no fabric covering her "
+     "chest. She keeps her exact original facial expression throughout, "
+     "stays turned toward the camera the whole time and ends in a pose "
+     "very close to her original position. Static camera, no zoom, "
+     "realistic skin texture, uncensored. tittydrop"),
     ("vid-wind", "bounce",
-     "bounce. A nude woman poses seductively, gently shifting her hips "
-     "and bouncing naturally, breasts moving with realistic soft-body "
-     "physics, alluring smile looking at viewer, static camera, locked "
-     "tripod shot, realistic skin detail, uncensored. bounce"),
+     "bounce. A nude woman moves naturally and relaxed, gently shifting "
+     "her hips with subtle realistic soft-body physics, keeping her "
+     "exact original facial expression, static camera, locked tripod "
+     "shot, realistic skin detail, uncensored. bounce"),
     ("vid-loop", "boob_grab",
-     "boob_grab. A pretty woman smiles at the viewer, bare breasts moving "
-     "naturally while her hands gently lift, squeeze and fondle them, "
-     "seductive expression, static camera, no camera movement, realistic "
-     "skin pores and lighting, uncensored. boob_grab"),
-    ("vid-undress", "woman_undressing",
-     "The woman slowly undresses herself piece by piece until she is "
-     "fully nude, seductive natural motion, looking at the viewer. "
-     "Static camera, no zoom."),
+     "boob_grab. A pretty woman stays turned toward the camera "
+     "throughout, keeping the same body orientation as the original "
+     "photo, never turning her back. She slowly and sensually caresses "
+     "her bare breasts, teasing gentle squeezing motions, biting her "
+     "lower lip with half-closed eyes, keeping her original face "
+     "identity and expression, seductive slow motion, ending in a pose "
+     "very close to her original position by the last frame, static "
+     "camera, no camera movement, realistic skin pores and lighting, "
+     "uncensored. boob_grab"),
     ("vid-before-after", "before_after",
      "before and after transformation, person wears casual clothes. The "
      "woman starts fully clothed, then transforms to completely nude in "
-     "the exact same pose and background, bare breasts and vulva visible. "
-     "Static camera, no zoom."),
+     "the exact same pose and background, bare breasts and vulva "
+     "visible keeping her exact original facial expression. She stays "
+     "turned toward the camera the whole time and ends in a pose very "
+     "close to her original position. Static camera, no zoom."),
     ("vid-outfit-change", "outfit_change",
      "The woman is posing for the camera in her outfit, then a sudden "
      "outfit change into sexy black lace lingerie, she keeps posing and "
-     "smiling naturally. Static camera, no zoom."),
-    ("vid-cowgirl", "cowgirl",
-     "The woman riding in cowgirl position on top, bouncing up and down "
-     "rhythmically, her breasts moving with each motion, moaning "
-     "expression. Static camera, no zoom."),
+     "smiling naturally. She stays turned toward the camera the whole "
+     "time and ends in a pose very close to her original position. "
+     "Static camera, no zoom."),
     ("vid-jelly-hips", "jelly_hips",
      "The woman standing and swaying her hips side to side with soft "
      "body jiggle physics, seductive slow dance, bare skin moving "

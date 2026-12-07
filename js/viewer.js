@@ -313,8 +313,11 @@
         canvas.width = 640;
         canvas.height = 360;
 
+        const fallbackVideoPreset = StudioAI.Config.PRESETS.find(
+            (p) => p.category === 'video'
+        );
         const activePreset =
-            preset && preset.category === 'video' ? preset : StudioAI.Config.PRESETS[5];
+            preset && preset.category === 'video' ? preset : fallbackVideoPreset;
         const resultVideo = document.getElementById('resultVideo');
         if (resultVideo) {
             resultVideo.pause();

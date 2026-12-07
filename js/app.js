@@ -24,6 +24,7 @@
         viewerMode: 'compare',
         lastGeneratedResultUrl: null,
         lastGeneratedMediaType: 'image',
+        lastGeneratedDimensions: null,
         isGenerating: false,
         generationQueue: [],
         isCheckingServer: false,
@@ -1008,10 +1009,11 @@
         }
 
         state.base64UploadedImage = state.lastGeneratedResultUrl;
+        const resultDims = state.lastGeneratedDimensions || {};
         state.uploadedImages = [{
             dataUrl: state.lastGeneratedResultUrl,
-            width: state.uploadedImgWidth,
-            height: state.uploadedImgHeight
+            width: resultDims.width || state.uploadedImgWidth,
+            height: resultDims.height || state.uploadedImgHeight
         }];
         const img = document.getElementById('uploadedPreview');
         const placeholder = document.getElementById('uploadPlaceholder');
@@ -1399,6 +1401,7 @@
 
         state.lastGeneratedResultUrl = response.dataUrl;
         state.lastGeneratedMediaType = response.mediaType || meta.fallbackType || 'image';
+        state.lastGeneratedDimensions = response.dimensions || null;
         const playableResultUrl = getPlayableMediaUrl(response.dataUrl);
 
         if (state.lastGeneratedMediaType === 'video') {
