@@ -403,6 +403,7 @@ class VideoEngine:
         rife_root = f"{VOLUME_PATH}/rife"
         rife_trainlog = f"{rife_root}/train_log"
         os.makedirs(rife_trainlog, exist_ok=True)
+        from huggingface_hub import hf_hub_download
         for fname in (
             "IFNet_HDv3.py", "RIFE_HDv3.py", "refine.py", "flownet.pkl"
         ):
