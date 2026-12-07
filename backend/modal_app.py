@@ -311,6 +311,10 @@ engine_image = (
     )
     .env({"HF_XET_HIGH_PERFORMANCE": "1"})
     .run_function(download_video_deps)
+    .add_local_dir(
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "rife"),
+        "/root/rife",
+    )
 )
 
 app = modal.App(
@@ -399,32 +403,28 @@ class VideoEngine:
         self.pipe.vae.enable_tiling()
         self.pipe.to("cuda")
 
-        # RIFE v4 (interpolation 2x): pesos + codigo del mismo mirror en HF.
-        rife_root = f"{VOLUME_PATH}/rife"
-        rife_trainlog = f"{rife_root}/train_log"
-        os.makedirs(rife_trainlog, exist_ok=True)
-        from huggingface_hub import hf_hub_download
-        for fname in (
-            "IFNet_HDv3.py", "RIFE_HDv3.py", "refine.py", "flownet.pkl"
-        ):
-            if not os.path.exists(f"{rife_trainlog}/{fname}"):
-                hf_hub_download(
-                    repo_id="gpanaretou/practical-rife-interpolation",
-                    filename=f"train_log/{fname}",
-                    local_dir=rife_root,
-                )
-        vol.commit()
-        import sys as _sys
-        for cand in (rife_root, rife_trainlog):
-            if cand not in _sys.path:
-                _sys.path.insert(0, cand)
-        init_file = f"{rife_trainlog}/__init__.py"
-        if not os.path.exists(init_file):
-            with open(init_file, "w") as f:
-                f.write("")
-        from train_log.RIFE_HDv3 import Model as RifeModel
+        # RIFE v4.6 (interpolacion 2x): codigo vendored en /root/rife,
+        # pesos versionados del zip del mirror Bash2X (mismo release v4.6).
+        rife_weights_dir = f"{VOLUME_PATH}/rife_weights"
+        os.makedirs(rife_weights_dir, exist_ok=True)
+        if not os.path.exists(f"{rife_weights_dir}/flownet.pkl"):
+            import io
+            import urllib.request
+            import zipfile
+            zip_url = (
+                "https://huggingface.co/Bash2X/RIFE-Models"
+                "/resolve/main/RIFE_v4.6.zip"
+            )
+            with urllib.request.urlopen(zip_url) as resp:
+                zdata = io.BytesIO(resp.read())
+            with zipfile.ZipFile(zdata) as zf:
+                with zf.open("flownet.pkl") as zin:
+                    with open(f"{rife_weights_dir}/flownet.pkl", "wb") as fout:
+                        fout.write(zin.read())
+            vol.commit()
+        from rife.RIFE_HDv3 import Model as RifeModel
         self.rife = RifeModel()
-        self.rife.load_model(rife_trainlog, -1)
+        self.rife.load_model(rife_weights_dir, -1)
         self.rife.eval()
         self.rife.device()
         print("RIFE cargado para interpolacion 2x")
