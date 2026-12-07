@@ -1059,7 +1059,6 @@ class VideoEngine:
             except Exception as e:
                 print(f"LoRA scale warn: {e}")
 
-    @modal.method()
     def _rife_midframe(self, frame_a, frame_b):
         import torch
         import torch.nn.functional as F
@@ -1091,6 +1090,7 @@ class VideoEngine:
             out.append(frames[i + 1])
         return out
 
+    @modal.method()
     def generate_video(self, payload: dict) -> str:
         import numpy as np
         import torch
