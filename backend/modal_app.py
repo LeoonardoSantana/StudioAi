@@ -398,6 +398,35 @@ class VideoEngine:
         )
         self.pipe.vae.enable_tiling()
         self.pipe.to("cuda")
+
+        # RIFE v4 (interpolation 2x): pesos + codigo del mismo mirror en HF.
+        rife_root = f"{VOLUME_PATH}/rife"
+        rife_trainlog = f"{rife_root}/train_log"
+        os.makedirs(rife_trainlog, exist_ok=True)
+        for fname in (
+            "IFNet_HDv3.py", "RIFE_HDv3.py", "refine.py", "flownet.pkl"
+        ):
+            if not os.path.exists(f"{rife_trainlog}/{fname}"):
+                hf_hub_download(
+                    repo_id="gpanaretou/practical-rife-interpolation",
+                    filename=f"train_log/{fname}",
+                    local_dir=rife_root,
+                )
+        vol.commit()
+        import sys as _sys
+        for cand in (rife_root, rife_trainlog):
+            if cand not in _sys.path:
+                _sys.path.insert(0, cand)
+        init_file = f"{rife_trainlog}/__init__.py"
+        if not os.path.exists(init_file):
+            with open(init_file, "w") as f:
+                f.write("")
+        from train_log.RIFE_HDv3 import Model as RifeModel
+        self.rife = RifeModel()
+        self.rife.load_model(rife_trainlog, -1)
+        self.rife.eval()
+        self.rife.device()
+        print("RIFE cargado para interpolacion 2x")
         self.current_loaded_lora = None
         try:
             from ultralytics import YOLO
@@ -1030,6 +1059,37 @@ class VideoEngine:
                 print(f"LoRA scale warn: {e}")
 
     @modal.method()
+    def _rife_midframe(self, frame_a, frame_b):
+        import torch
+        import torch.nn.functional as F
+
+        arr_a = self._to_uint8_rgb(frame_a)
+        arr_b = self._to_uint8_rgb(frame_b)
+        h, w = arr_a.shape[:2]
+        t_a = torch.from_numpy(arr_a).float().permute(2, 0, 1)[None] / 255.0
+        t_b = torch.from_numpy(arr_b).float().permute(2, 0, 1)[None] / 255.0
+        t_a = t_a.to("cuda")
+        t_b = t_b.to("cuda")
+        pad_h = (32 - h % 32) % 32
+        pad_w = (32 - w % 32) % 32
+        if pad_h or pad_w:
+            t_a = F.pad(t_a, (0, pad_w, 0, pad_h))
+            t_b = F.pad(t_b, (0, pad_w, 0, pad_h))
+        with torch.no_grad():
+            mid = self.rife.inference(t_a, t_b)
+        mid = mid[:, :, :h, :w].clamp(0, 1)
+        arr = (mid[0].permute(1, 2, 0) * 255).byte().cpu().numpy()
+        return arr
+
+    def _interpolate_frames_2x(self, frames):
+        if len(frames) < 2:
+            return frames
+        out = [frames[0]]
+        for i in range(len(frames) - 1):
+            out.append(self._rife_midframe(frames[i], frames[i + 1]))
+            out.append(frames[i + 1])
+        return out
+
     def generate_video(self, payload: dict) -> str:
         import numpy as np
         import torch
@@ -1280,7 +1340,13 @@ class VideoEngine:
         with tempfile.NamedTemporaryFile(suffix=".mp4", delete=False) as tmp:
             tmp_path = tmp.name
 
-        export_to_video(out_frames, tmp_path, fps=16)
+        fps = 16
+        if payload.get("interpolate", True) is not False:
+            self._report_job_progress({"phase": "interpolating"})
+            out_frames = [self._to_uint8_rgb(f) for f in out_frames]
+            out_frames = self._interpolate_frames_2x(out_frames)
+            fps = 32
+        export_to_video(out_frames, tmp_path, fps=fps)
         with open(tmp_path, "rb") as f:
             video_b64 = base64.b64encode(f.read()).decode("utf-8")
         os.remove(tmp_path)
