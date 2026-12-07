@@ -57,18 +57,6 @@
         return new Promise((resolve) => setTimeout(resolve, ms));
     }
 
-    function getImageDataUrlDimensions(dataUrl) {
-        return new Promise((resolve) => {
-            const img = new Image();
-            img.onload = () => resolve({
-                width: img.naturalWidth,
-                height: img.naturalHeight
-            });
-            img.onerror = () => resolve(null);
-            img.src = dataUrl;
-        });
-    }
-
     async function checkServerStatus(rawUrl) {
         const apiUrl = normalizeUrl(rawUrl);
         if (!apiUrl || !/^https?:\/\//i.test(apiUrl)) {
@@ -157,7 +145,7 @@
         return { ok: false, can_generate: false, error: 'Sin respuesta' };
     }
 
-    // Margen sobre el timeout del backend (ImageEngine 300s, VideoEngine 900s)
+    // Margen sobre el timeout del backend (VideoEngine 900s)
     // más arranque en frío: si el navegador se rinde antes, Modal sigue
     // generando y cobrando un resultado que nunca se muestra.
     function getMaxWaitMs(mediaType) {
@@ -224,18 +212,6 @@
                 dimensions: dims
             });
         }
-        if (data && Array.isArray(data.images) && data.images.length > 0) {
-            const rawImg = data.images[0];
-            const generatedDataUrl = rawImg.startsWith('data:')
-                ? rawImg
-                : `data:image/png;base64,${rawImg}`;
-            return getImageDataUrlDimensions(generatedDataUrl).then((outputDims) => ({
-                ok: true,
-                mediaType: 'image',
-                dataUrl: generatedDataUrl,
-                dimensions: outputDims || dims
-            }));
-        }
         throw new Error('La respuesta del servidor no contiene multimedia válida.');
     }
 
@@ -298,33 +274,16 @@
             negativePrompt,
             steps,
             cfgScale,
-            denoiseStrength,
             loraScale,
             loraId,
-            maskTarget,
-            skinPreAdapt,
             base64Image,
             imgWidth,
             imgHeight,
             isVideo,
-            draft,
             videoDurationSeconds,
             chain,
             bodyOnly,
             seed,
-            preserveLimbs,
-            blendMode,
-            detailRestore,
-            colorRestore,
-            expandBody,
-            fullBody,
-            frameScale,
-            frameAlignX,
-            controlScale,
-            outpaintSteps,
-            outpaintControlScale,
-            refineStrength,
-            extendRatio,
             onSubmitted,
             onProgress
         } = params;
@@ -351,8 +310,6 @@
                 ? 0.85
                 : 0.0,
             lora_id: loraId || null,
-            mask_target: maskTarget || 'all_clothes',
-            skin_pre_adapt: skinPreAdapt !== false,
             width: dims.width,
             height: dims.height
         };
@@ -360,52 +317,9 @@
         if (Number.isFinite(seed)) {
             payload.seed = seed;
         }
-        if (typeof preserveLimbs === 'boolean') {
-            payload.preserve_limbs = preserveLimbs;
-        }
-        if (typeof blendMode === 'string' && blendMode.trim()) {
-            payload.blend_mode = blendMode;
-        }
-        if (Number.isFinite(detailRestore)) {
-            payload.detail_restore = detailRestore;
-        }
-        if (Number.isFinite(colorRestore)) {
-            payload.color_restore = colorRestore;
-        }
-        if (typeof expandBody === 'boolean') {
-            payload.expand_body = expandBody;
-        }
-        if (typeof fullBody === 'boolean') {
-            payload.full_body = fullBody;
-        }
-        if (Number.isFinite(frameScale)) {
-            payload.frame_scale = frameScale;
-        }
-        if (Number.isFinite(frameAlignX)) {
-            payload.frame_align_x = frameAlignX;
-        }
-        if (Number.isFinite(controlScale)) {
-            payload.control_scale = controlScale;
-        }
-        if (Number.isFinite(outpaintSteps)) {
-            payload.outpaint_steps = outpaintSteps;
-        }
-        if (Number.isFinite(outpaintControlScale)) {
-            payload.outpaint_control_scale = outpaintControlScale;
-        }
-        if (Number.isFinite(refineStrength)) {
-            payload.refine_strength = refineStrength;
-        }
-        if (Number.isFinite(extendRatio)) {
-            payload.extend_ratio = extendRatio;
-        }
 
         if (base64Image) {
             payload.init_images = [base64Image];
-            payload.denoising_strength = denoiseStrength;
-        }
-        if (draft && !isVideo) {
-            payload.draft = true;
         }
         if (isVideo) {
             payload.is_video = true;
@@ -481,11 +395,7 @@
                     throw creditErr;
                 }
                 // Respaldo síncrono si se usa otro servidor distinto a Modal
-                const fallbackEndpoint = isVideo
-                    ? '/sdapi/v1/img2vid'
-                    : base64Image
-                    ? '/sdapi/v1/img2img'
-                    : '/sdapi/v1/txt2img';
+                const fallbackEndpoint = '/sdapi/v1/img2vid';
                 const syncRes = await fetchWithTimeout(
                     `${apiUrl}${fallbackEndpoint}`,
                     {

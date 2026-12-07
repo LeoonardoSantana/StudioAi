@@ -36,7 +36,7 @@
                     <div class="flex items-center gap-2">
                         <h1 class="text-base font-bold tracking-tight text-white">Studio AI</h1>
                         <span class="hidden md:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-300 border border-pink-500/30">
-                            v2.1
+                            v3.0
                         </span>
                     </div>
                 </div>
@@ -71,22 +71,13 @@
         <!-- COLUMNA IZQUIERDA: Pasos 1, 2 y 3 (5 columnas) -->
         <section class="lg:col-span-5 flex flex-col gap-5" aria-label="Controles de configuración">
 
-            <!-- Selector Principal: Arquitectura Híbrida -->
-            <div class="bg-slate-900 p-1.5 rounded-2xl border border-slate-800 grid grid-cols-2 gap-1.5">
-                <button type="button" onclick="setMainCategory('image')" id="tab-cat-image" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow transition flex items-center justify-center gap-2">
-                    <span>📸 Foto</span>
-                </button>
-                <button type="button" onclick="setMainCategory('video')" id="tab-cat-video" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition flex items-center justify-center gap-2">
-                    <span>🎬 Video</span>
-                </button>
-            </div>
 
             <!-- PASO 1: Subir Imagen -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
                         <span class="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 text-xs font-bold flex items-center justify-center border border-indigo-500/30">1</span>
-                        <h2 class="text-sm font-bold text-white" id="uploadTitle">Subir imagen</h2>
+                        <h2 class="text-sm font-bold text-white" id="uploadTitle">Sube la imagen base para animar</h2>
                     </div>
                     <div class="flex items-center gap-1.5">
                         <span id="origDimensions" class="text-[11px] font-mono text-emerald-400 bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-800/60 hidden"></span>
@@ -121,7 +112,7 @@
                     </span>
                 </div>
 
-                <textarea id="prompt" rows="3" placeholder="Elige un preset de la derecha o escribe aquí qué ropa, anatomía, pose o movimiento quieres..."
+                <textarea id="prompt" rows="3" placeholder="Elige un preset de video o describe el movimiento que debe hacer..."
                           class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition resize-none"></textarea>
 
                 <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 -mt-1">
@@ -251,35 +242,23 @@
                                 <span id="loraVal" class="font-mono text-pink-300 bg-pink-950/80 px-1.5 rounded">0.00</span>
                             </div>
                             <p class="text-[10px] text-slate-400 mb-2 leading-relaxed">
-                                Los presets de foto usan 0.45 (LoRA de detalle de piel); los de video usan 0.85.
+                                Los presets de video usan 0.85; súbelo o bajalo para ajustar la intensidad del efecto.
                             </p>
                             <input type="range" id="loraScale" min="0" max="1.0" step="0.05" value="0.0" oninput="document.getElementById('loraVal').innerText = this.value"
                                    class="w-full accent-pink-500 bg-slate-800 h-1.5 rounded-lg cursor-pointer">
                         </div>
 
-                        <!-- Denoise Strength -->
-                        <div id="denoiseOption" class="bg-slate-900/70 p-2.5 rounded-lg border border-slate-800/60">
-                            <div class="flex justify-between text-[11px] font-semibold mb-0.5">
-                                <span class="text-slate-200">1. Fuerza del cambio (automática)</span>
-                                <span id="denoiseVal" class="font-mono text-indigo-400 bg-indigo-950/80 px-1.5 rounded">1.0</span>
-                            </div>
-                            <p class="text-[10px] text-slate-400 mb-2 leading-relaxed">
-                                La IA detecta y reemplaza la ropa automáticamente conservando rostro y pose. Los presets ya usan la fuerza completa necesaria para inpainting real.
-                            </p>
-                            <input type="range" id="denoise" min="0.2" max="1.0" step="0.01" value="1.0" oninput="document.getElementById('denoiseVal').innerText = this.value"
-                                   class="w-full accent-indigo-500 bg-slate-800 h-1.5 rounded-lg cursor-pointer">
-                        </div>
 
                         <!-- Steps -->
                         <div class="bg-slate-900/70 p-2.5 rounded-lg border border-slate-800/60">
                             <div class="flex justify-between text-[11px] font-semibold mb-0.5">
                                 <span class="text-slate-200">2. Pasos de Detalle (Steps)</span>
-                                <span id="stepsVal" class="font-mono text-indigo-400 bg-indigo-950/80 px-1.5 rounded">30</span>
+                                <span id="stepsVal" class="font-mono text-indigo-400 bg-indigo-950/80 px-1.5 rounded">6</span>
                             </div>
                             <p class="text-[10px] text-slate-400 mb-2 leading-relaxed">
-                                Los presets ya traen pasos calibrados: <strong class="text-slate-300">30 para foto SDXL</strong> y <strong class="text-slate-300">6 para Wan Lightning</strong>.
+                                Los presets ya traen pasos calibrados: <strong class="text-slate-300">6 para Wan Lightning</strong> (más pasos = más costo, casi sin mejora).
                             </p>
-                            <input type="range" id="steps" min="4" max="40" value="30" oninput="document.getElementById('stepsVal').innerText = this.value"
+                            <input type="range" id="steps" min="4" max="10" value="6" oninput="document.getElementById('stepsVal').innerText = this.value"
                                    class="w-full accent-indigo-500 bg-slate-800 h-1.5 rounded-lg cursor-pointer">
                         </div>
 
@@ -287,25 +266,15 @@
                         <div class="bg-slate-900/70 p-2.5 rounded-lg border border-slate-800/60">
                             <div class="flex justify-between text-[11px] font-semibold mb-0.5">
                                 <span class="text-slate-200">3. Obediencia al Texto (CFG Scale)</span>
-                                <span id="cfgVal" class="font-mono text-indigo-400 bg-indigo-950/80 px-1.5 rounded">5.0</span>
+                                <span id="cfgVal" class="font-mono text-indigo-400 bg-indigo-950/80 px-1.5 rounded">1.0</span>
                             </div>
                             <p class="text-[10px] text-slate-400 mb-2 leading-relaxed">
-                                Los presets ya traen CFG calibrado: <strong class="text-slate-300">5.0 para foto SDXL</strong> y <strong class="text-slate-300">1.0 para Wan Lightning</strong>.
+                                Los presets ya traen CFG calibrado: <strong class="text-slate-300">1.0 para Wan Lightning</strong>.
                             </p>
-                            <input type="range" id="cfg" min="1" max="7" step="0.5" value="5.0" oninput="document.getElementById('cfgVal').innerText = this.value"
+                            <input type="range" id="cfg" min="1" max="4" step="0.5" value="1.0" oninput="document.getElementById('cfgVal').innerText = this.value"
                                    class="w-full accent-indigo-500 bg-slate-800 h-1.5 rounded-lg cursor-pointer">
                         </div>
 
-                        <!-- Modo Borrador -->
-                        <div id="draftOption" class="bg-slate-900/70 p-2.5 rounded-lg border border-amber-800/40">
-                            <label class="flex items-center gap-2 cursor-pointer">
-                                <input type="checkbox" id="draftMode" class="accent-amber-500 w-4 h-4">
-                                <span class="text-[11px] font-semibold text-amber-200">4. Modo borrador (~mitad de costo GPU)</span>
-                            </label>
-                            <p class="text-[10px] text-slate-400 mt-1 leading-relaxed">
-                                Genera con menos pasos y sin el pase de refinado. Úsalo para probar seeds y prompts barato; desactívalo para el resultado final.
-                            </p>
-                        </div>
                     </div>
                 </details>
 
@@ -340,69 +309,16 @@
 
             <!-- VISOR INTERACTIVO (Referencias Fijas Antes/Después, Resultado o Video Wan 2.1) -->
             <div id="viewerCard" class="scroll-mt-20 bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-col gap-3 shadow-xl">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex flex-wrap gap-1.5">
-                        <button type="button" onclick="useResultForVideo()" id="btnUseForVideo" class="hidden text-xs px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold transition shadow-sm">
-                            🎬 Pasar Resultado a Video
-                        </button>
-                        <button type="button" onclick="setViewerMode('result')" id="btnViewResult" class="hidden text-xs px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white font-medium transition">
-                            ✨ Resultado
-                        </button>
-                        <button type="button" onclick="setViewerMode('compare')" id="btnViewCompare" class="text-xs px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-medium transition">
-                            Antes / Después
-                        </button>
-                        <button type="button" onclick="setViewerMode('video')" id="btnViewVideo" class="hidden text-xs px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white font-medium transition">
-                            GIF / Video
-                        </button>
-                    </div>
-                </div>
-
                 <!-- Lienzo Principal -->
                 <div class="relative w-full h-[58vh] min-h-[300px] max-h-[460px] md:h-[480px] md:max-h-none lg:h-[420px] bg-slate-950 rounded-xl overflow-hidden border border-slate-800 flex items-center justify-center select-none">
 
-                    <!-- MODO 1: Comparador Antes / Después con imágenes incluidas por preset -->
-                    <div id="compareContainer" class="relative w-full h-full flex items-center justify-center overflow-hidden">
-                        <!-- Imagen DESPUÉS (Referencia Fija 2) -->
-                        <div class="absolute inset-0 w-full h-full flex items-center justify-center bg-slate-950" id="afterVisual"></div>
-
-                        <!-- Botón opcional para cambiar manualmente la referencia DESPUÉS -->
-                        <div class="absolute top-3 right-3 z-40 flex items-center gap-1.5">
-                            <label for="refAfterInput" class="cursor-pointer bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shadow transition flex items-center gap-1" title="Cambiar manualmente la imagen del DESPUÉS">
-                                <span>Cambiar Después</span>
-                            </label>
-                            <input type="file" id="refAfterInput" accept="image/*" class="hidden" onchange="uploadFixedReference('after', event)">
-                        </div>
-
-                        <!-- Imagen ANTES (Referencia Fija 1 con recorte clip-path 1:1) -->
-                        <div id="beforeClipper" class="before-clipper absolute inset-0 w-full h-full overflow-hidden bg-slate-900">
-                            <div class="w-full h-full flex items-center justify-center" id="beforeVisual"></div>
-                        </div>
-
-                        <!-- Botón opcional para cambiar manualmente la referencia ANTES -->
-                        <div class="absolute top-3 left-3 z-40 flex items-center gap-1.5">
-                            <label for="refBeforeInput" class="cursor-pointer bg-slate-900/95 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-bold px-2.5 py-1 rounded-lg shadow transition flex items-center gap-1" title="Cambiar manualmente la imagen del ANTES">
-                                <span>Cambiar Antes</span>
-                            </label>
-                            <input type="file" id="refBeforeInput" accept="image/*" class="hidden" onchange="uploadFixedReference('before', event)">
-                        </div>
-
-                        <!-- Barra Deslizadora -->
-                        <div id="sliderLine" class="absolute inset-y-0 w-0.5 bg-white shadow-[0_0_12px_rgba(255,255,255,0.9)] pointer-events-none z-20" style="left: 50%;">
-                            <div class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-9 h-9 rounded-full bg-indigo-600 border-2 border-white shadow-lg flex items-center justify-center text-white text-xs font-bold">
-                                ↔
-                            </div>
-                        </div>
-
-                        <input type="range" id="compareSlider" min="5" max="95" value="50" oninput="moveCompareSlider(this.value)"
-                               aria-label="Comparar antes y después"
-                               class="compare-slider absolute inset-0 w-full h-full opacity-0 cursor-ew-resize z-30">
-                    </div>
 
                     <!-- MODO 2: Reproductor de Video Wan 2.1 / Demo en Vivo -->
                     <div id="videoDemoContainer" class="hidden relative w-full h-full flex-col items-center justify-center bg-slate-950 overflow-hidden">
                         <canvas id="videoDemoCanvas" class="w-full h-full object-contain"></canvas>
                         <iframe id="videoPresetPreview" class="hidden absolute inset-0 w-full h-full bg-slate-950 z-0" allow="autoplay" allowfullscreen title="Ejemplo real del preset"></iframe>
                         <video id="resultVideo" class="hidden absolute inset-0 w-full h-full object-contain bg-slate-950 z-20" controls autoplay loop muted playsinline></video>
+                        <img id="resultImage" class="hidden absolute inset-0 w-full h-full object-contain bg-slate-950 z-20" alt="Resultado guardado" />
                         <div class="absolute top-3 left-3 max-w-[calc(100%-1.5rem)] bg-purple-600/90 backdrop-blur text-white text-[11px] font-bold px-3 py-1 rounded-lg shadow flex items-center gap-2 z-10">
                             <span class="w-2 h-2 rounded-full bg-white animate-ping shrink-0"></span>
                             <span id="videoDemoLabel" class="truncate">Demo en Vivo</span>
@@ -413,10 +329,6 @@
                         </div>
                     </div>
 
-                    <!-- MODO 4: Vista Dedicada del Resultado Generado por IA -->
-                    <div id="resultContainer" class="hidden relative w-full h-full flex-col items-center justify-center bg-slate-950 overflow-hidden p-2">
-                        <img id="resultImage" class="max-h-full max-w-full object-contain rounded-lg" alt="Resultado Final Generado" />
-                    </div>
 
                     <!-- Pantalla de Carga con Barra de Progreso y Tiempo Restante -->
                     <div id="loadingState" class="hidden absolute inset-0 bg-slate-950/90 backdrop-blur-sm z-50 flex-col items-center justify-center gap-3.5 px-6 text-center">
@@ -435,15 +347,11 @@
                 </div>
             </div>
 
-            <!-- GALERÍA DE LOS 10 PRESETS MÁS USADOS (Lustify SDXL + Wan 2.1) -->
+            <!-- GALERÍA DE PRESETS DE VIDEO (Wan 2.1 I2V) -->
             <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
                         <h3 class="text-sm font-bold text-white">Elige un Preset</h3>
-                    </div>
-                    <div class="flex gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
-                        <button type="button" onclick="setMainCategory('image')" id="filter-image" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-medium">Foto</button>
-                        <button type="button" onclick="setMainCategory('video')" id="filter-video" class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-white">Video</button>
                     </div>
                 </div>
 
@@ -501,7 +409,7 @@
                 <div class="bg-indigo-950/50 border border-indigo-700/70 rounded-xl p-3.5 space-y-1.5">
                     <strong class="text-indigo-300 text-xs sm:text-sm block">✨ Ya incluimos el archivo <code>backend/modal_app.py</code> en tu proyecto</strong>
                     <p class="text-[11px] text-slate-300 leading-relaxed">
-                        Configura automáticamente <strong>Lustify! SDXL v2.0 (+18 / Inpainting)</strong> + <strong>Wan 2.1 I2V 480P</strong> + <strong>LoRAs ligeros</strong> en una sola URL permanente. Solo despierta la GPU cuando pulsas <em>Generar</em> y se apaga sola a $0.00 al terminar.
+                        Configura automáticamente <strong>Wan 2.1 I2V 480P Lightning</strong> + <strong>LoRAs de video</strong> en una sola URL permanente. Solo despierta la GPU cuando pulsas <em>Generar</em> y se apaga sola a $0.00 al terminar.
                     </p>
                 </div>
 

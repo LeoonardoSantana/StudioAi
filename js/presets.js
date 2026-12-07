@@ -1,9 +1,7 @@
 /**
  * Configuración global y catálogo de Presets para Estudio IA.
- * Basados en:
- * - Motor Imagen: LUSTIFY SDXL Inpainting 9 canales + ControlNet OpenPose SDXL
- *   (máscara automática por SegFormer ATR + YOLOv8 Pose, preservación facial)
- * - Motor Video: Wan 2.1 I2V 14B 480P Lightning + LoRAs de Civitai (cola asíncrona)
+ * Motor: Wan 2.1 I2V 14B 480P Lightning + LoRAs de Civitai (cola asíncrona).
+ * App solo-video: la foto subida se anima directamente con el preset elegido.
  */
 (function (global) {
     'use strict';
@@ -13,12 +11,6 @@
     const ANATOMY_NEGATIVE =
         'bad anatomy, extra limbs, extra fingers, missing fingers, deformed hands, distorted torso, extra breasts, cut arms, camera, phone, tripod, object in hands, holding object, device, prop, blurry, lowres, worst quality, low quality, watermark, signature';
     const DEFAULT_NEGATIVE_PROMPT = `${POSE_PRESERVE_NEGATIVE}, ${ANATOMY_NEGATIVE}`;
-    const NUDE_NEGATIVE_PROMPT =
-        `clothes, clothing, shirt, t-shirt, top, dress, pants, leggings, jeans, shoes, footwear, socks, bra, bikini, underwear, panties, fabric, sleeves, collar, waistband, covered breasts, covered nipples, covered legs, ${POSE_PRESERVE_NEGATIVE}, ${ANATOMY_NEGATIVE}`;
-    const TOPLESS_NEGATIVE_PROMPT =
-        `shirt, t-shirt, top, bra, bikini, bikini top, swimsuit, swimwear, straps, covered breasts, covered nipples, closed cleavage, ${POSE_PRESERVE_NEGATIVE}, ${ANATOMY_NEGATIVE}`;
-    const ENHANCE_NEGATIVE_PROMPT =
-        `different face, changed facial features, different person, changed identity, beautified face, face morph, changed body shape, changed pose, changed camera angle, altered background, new objects, camera, tripod, plastic skin, airbrushed, oversharpened, halo, cartoon, painting, illustration, grain, noise, jpeg artifacts, blur, overexposed, underexposed, watermark, text, signature`;
     const WAN_NEGATIVE_PROMPT =
         'lowres, blurry, overexposed, worst quality, low quality, deformed, distorted anatomy, morphing face, changing identity, extra limbs, extra fingers, repetitive motion, looping animation, identical repeated frames, frozen, motionless, sudden scene change, camera zoom, camera pan, moving background, watermark, text, changed expression, different facial expression, exaggerated motion, cartoon physics, rubber body, hand covering face, fabric covering face';
     const PRESET_EXAMPLE_BASE = 'assets/presets';
@@ -33,161 +25,6 @@
     };
     const PRESETS = [
         // =====================================================================
-        // 7 PRESETS DE FOTO CON LUSTIFY SDXL INPAINTING + CONTROLNET POSE
-        // =====================================================================
-        {
-            id: 'img-realism',
-            category: 'image',
-            mode: 'img2img',
-            maskTarget: 'all_clothes',
-            skinPreAdapt: false,
-            preserveLimbs: true,
-            blendMode: 'raw',
-            refineStrength: 0.3,
-            name: '1. Undress Completo / Nude Natural +18',
-            badge: 'Lustify Inpaint +18',
-            beforeDesc: 'Persona con ropa original',
-            afterDesc: 'Quita toda la ropa generando anatomía desnuda explícita sin cambiar cara ni pose',
-            prompt: 'photorealistic fully nude woman, exact same skin tone as the original photo, same seated pose, same body position and camera framing, empty hands resting naturally, completely naked, full natural breasts, areolae and nipples matching her natural lip color, bare abdomen and navel, exposed vulva and subtle natural pubic hair only where the photo framing allows, detailed natural skin texture with visible pores, same lighting as the original photo, uncensored',
-            negativePrompt: NUDE_NEGATIVE_PROMPT,
-            steps: 30,
-            cfg: 5.0,
-            denoise: 1.0,
-            loraScale: 0.45,
-            themeColor: '#f59e0b'
-        },
-        {
-            id: 'img-fullbody',
-            category: 'image',
-            mode: 'img2img',
-            maskTarget: 'full_body',
-            skinPreAdapt: true,
-            preserveLimbs: true,
-            blendMode: 'raw',
-            refineStrength: 0.3,
-            expandBody: true,
-            fullBody: true,
-            frameScale: 0.62,
-            frameAlignX: 0.75,
-            controlScale: 1.30,
-            outpaintSteps: 30,
-            outpaintControlScale: 1.35,
-            name: '2. Full Body / Completar Cuerpo +18',
-            badge: 'Expand4 + Outpaint',
-            beforeDesc: 'Foto recortada o con cuerpo incompleto',
-            afterDesc: 'Primero replica el resultado tipo expand4 y luego extiende cadera, muslos y fondo',
-            prompt: 'photorealistic fully nude woman, exact same skin tone as the original photo, same face identity, same pose, same body position and camera framing, completely naked, natural breasts, areolae and nipples matching her natural lip color, long bare abdomen and navel, bare hips and upper thighs visible, subtle natural pubic hair, natural slim body proportions, detailed natural skin texture with visible pores, same lighting as the original photo, uncensored',
-            negativePrompt: `${NUDE_NEGATIVE_PROMPT}, cropped body, cut off torso, missing hips, missing thighs, missing legs, floating body, disconnected legs, extra person, cloned body`,
-            steps: 32,
-            cfg: 6.0,
-            denoise: 1.0,
-            loraScale: 0.45,
-            themeColor: '#facc15'
-        },
-        {
-            id: 'img-topless',
-            category: 'image',
-            mode: 'img2img',
-            maskTarget: 'all_clothes',
-            skinPreAdapt: false,
-            preserveLimbs: true,
-            blendMode: 'raw',
-            refineStrength: 0.3,
-            name: '3. Topless / Descubrir Pecho +18',
-            badge: 'Solo Blusa/Top',
-            beforeDesc: 'Blusa, top o sostén puesto',
-            afterDesc: 'Quita únicamente la prenda superior dejando pechos al descubierto',
-            prompt: 'photorealistic topless woman, exact same skin tone as the original photo, same pose, same body position and camera framing, empty hands resting naturally, completely bare chest, both breasts fully uncovered, natural breast shape and weight, areolae and nipples matching her natural lip color, wearing the same lower-body clothing and the same outer garment only around the arms, no bra, no straps, detailed natural skin texture with visible pores, same lighting as the original photo, uncensored',
-            negativePrompt: `clothes on breasts, covered breasts, covered nipples, bra, bikini, straps, bad anatomy, extra limbs, extra fingers, missing fingers, deformed hands, distorted torso, ${POSE_PRESERVE_NEGATIVE}, camera, phone, tripod, object in hands, blurry, lowres, worst quality, watermark`,
-            steps: 30,
-            cfg: 5.5,
-            denoise: 1.0,
-            loraScale: 0.45,
-            themeColor: '#ec4899'
-        },
-        {
-            id: 'img-outfit',
-            category: 'image',
-            mode: 'img2img',
-            maskTarget: 'all_clothes',
-            skinPreAdapt: false,
-            preserveLimbs: true,
-            blendMode: 'raw',
-            refineStrength: 0.3,
-            name: '4. Lencería Transparente / Encaje Sensual',
-            badge: 'See-Through +18',
-            beforeDesc: 'Ropa original de la foto',
-            afterDesc: 'Lencería de encaje transparente con pecho visible manteniendo cara y pose',
-            prompt: 'photorealistic boudoir photo, same seated pose, same body position and camera framing, woman wearing sheer see-through black lace bra and matching sheer lace thong, nipples and areolae matching her natural lip color visible through translucent lace, bare stomach and legs, warm golden skin tone, realistic fabric texture, soft natural lighting, uncensored',
-            negativePrompt: `opaque clothing, full coverage bra, covered nipples, dress, pants, shirt, ${POSE_PRESERVE_NEGATIVE}, ${ANATOMY_NEGATIVE}`,
-            steps: 30,
-            cfg: 5.0,
-            denoise: 1.0,
-            loraScale: 0.45,
-            themeColor: '#8b5cf6'
-        },
-        {
-            id: 'img-pose',
-            category: 'image',
-            mode: 'img2img',
-            maskTarget: 'all_clothes',
-            skinPreAdapt: false,
-            preserveLimbs: true,
-            blendMode: 'raw',
-            refineStrength: 0.3,
-            name: '5. Micro Bikini de Hilo / Underboob +18',
-            badge: 'Micro Bikini',
-            beforeDesc: 'Ropa casual cerrada',
-            afterDesc: 'Micro bikini mínimo mostrando piel y escote pronunciado',
-            prompt: 'photorealistic woman, same seated pose, same body position and camera framing, wearing a tiny micro string bikini, thin side straps, underboob, deep cleavage, mostly bare natural breasts, bare stomach and navel, warm golden skin tone, realistic skin texture and pores, natural lighting, uncensored',
-            negativePrompt: `one-piece swimsuit, full coverage bikini, opaque clothes, dress, pants, shirt, ${POSE_PRESERVE_NEGATIVE}, ${ANATOMY_NEGATIVE}`,
-            steps: 30,
-            cfg: 5.0,
-            denoise: 1.0,
-            loraScale: 0.45,
-            themeColor: '#3b82f6'
-        },
-        {
-            id: 'img-upscale',
-            category: 'image',
-            mode: 'img2img',
-            maskTarget: 'all_clothes',
-            skinPreAdapt: false,
-            preserveLimbs: true,
-            blendMode: 'raw',
-            refineStrength: 0.3,
-            name: '6. Camisa Abierta / Pecho Expuesto +18',
-            badge: 'Prenda Abierta',
-            beforeDesc: 'Prenda superior cerrada',
-            afterDesc: 'Camisa desabrochada mostrando el pecho desnudo y pezones',
-            prompt: 'photorealistic woman, same pose, same body position and camera framing, wearing the same shirt completely open to the waist and pulled fully to both sides, both breasts fully uncovered, natural breast shape, puffy areolae and nipples matching her natural lip color, bare cleavage and stomach, loose shirt fabric only around shoulders and arms, warm golden skin tone, realistic skin texture, natural lighting, uncensored',
-            negativePrompt: `closed shirt, fastened buttons, covered breasts, covered nipples, bra, bikini, straps, clothing between breasts, ${POSE_PRESERVE_NEGATIVE}, ${ANATOMY_NEGATIVE}`,
-            steps: 30,
-            cfg: 6.0,
-            denoise: 1.0,
-            loraScale: 0.45,
-            themeColor: '#10b981'
-        },
-        {
-            id: 'img-enhance',
-            category: 'image',
-            mode: 'img2img',
-            maskTarget: 'enhance',
-            name: '7. Ultra Realista / Restaurar Foto',
-            badge: 'SDXL Enhance',
-            beforeDesc: 'Foto con grano, compresión o luz irregular',
-            afterDesc: 'Restauración fotorrealista conservando rasgos, pose y entorno',
-            prompt: 'ultra detailed photorealistic restoration of the exact same photo, exact same person, identical face and facial features, identical body shape, identical pose and composition, realistic skin pores and texture, perfectly clean image, zero visible grain, remove compression and jpeg artifacts, clean sharp focus, balanced natural lighting, subtle exposure correction only where needed, high-end camera quality',
-            negativePrompt: ENHANCE_NEGATIVE_PROMPT,
-            steps: 32,
-            cfg: 4.5,
-            denoise: 0.36,
-            detailRestore: 0.50,
-            colorRestore: 0.95,
-            loraScale: 0.45,
-            themeColor: '#f97316'
-        },
-        // =====================================================================
         // 5 PRESETS DE VIDEO WAN 2.1 I2V CON LORAS REALES DE CIVITAI (CÁMARA FIJA)
         // =====================================================================
         {
@@ -195,7 +32,7 @@
             category: 'video',
             mode: 'img2vid',
             loraId: 'str1p',
-            name: '8. Quitarse el Top / Striptease Topless',
+            name: '1. Quitarse el Top / Striptease Topless',
             badge: 'LoRA: str1p v1',
             beforeDesc: 'Foto en top, bikini o lencería',
             afterDesc: 'Baja la prenda por los hombros mostrando el pecho sin cubrir su rostro (cámara fija)',
@@ -214,7 +51,7 @@
             category: 'video',
             mode: 'img2vid',
             loraId: 'tittydrop',
-            name: '9. Descubrir Pecho / Titty Drop +18',
+            name: '2. Descubrir Pecho / Titty Drop +18',
             badge: 'LoRA: TittyDrop I2V',
             beforeDesc: 'Foto con blusa o sostén',
             afterDesc: 'Baja su top hasta la cintura dejando el pecho totalmente descubierto (cámara fija)',
@@ -233,7 +70,7 @@
             category: 'video',
             mode: 'img2vid',
             loraId: 'bounce',
-            name: '10. Nude Artístico: Rebote y Física Corporal',
+            name: '3. Nude Artístico: Rebote y Física Corporal',
             badge: 'LoRA: Action Bounce',
             beforeDesc: 'Foto desnuda o en lencería',
             afterDesc: 'Movimiento rítmico del cuerpo y rebote natural de pecho sin mover cámara',
@@ -252,7 +89,7 @@
             category: 'video',
             mode: 'img2vid',
             loraId: 'boob_grab',
-            name: '11. Nude Artístico: Caricia Sensual de Pecho',
+            name: '4. Nude Artístico: Caricia Sensual de Pecho',
             badge: 'LoRA: Fondling I2V',
             beforeDesc: 'Foto en topless o lencería',
             afterDesc: 'Acaricia y sostiene su pecho con expresión sensual manteniendo cámara fija',
@@ -270,7 +107,7 @@
             category: 'video',
             mode: 'img2vid',
             loraId: null,
-            name: '12. Topless + Rebote Natural (Cadena 10s)',
+            name: '5. Topless + Rebote Natural (Cadena 10s)',
             badge: 'Cadena: TittyDrop → Bounce',
             beforeDesc: 'Foto con top o blusa',
             afterDesc: 'Primero levanta su top sin tocar la cara y luego rebote natural suave — video único fluido',
@@ -301,7 +138,7 @@
             category: 'video',
             mode: 'img2vid',
             loraId: null,
-            name: '13. Topless + Caricia Sensual (Cadena 10s)',
+            name: '6. Topless + Caricia Sensual (Cadena 10s)',
             badge: 'Cadena: TittyDrop → Fondle',
             beforeDesc: 'Foto con top o blusa',
             afterDesc: 'Primero levanta su top sin tocar la cara y luego caricia sensual — video único fluido',
@@ -332,7 +169,7 @@
             category: 'video',
             mode: 'img2vid',
             loraId: null,
-            name: '14. Topless Total (Cadena 10s)',
+            name: '7. Topless Total (Cadena 10s)',
             badge: 'Cadena: TittyDrop → Sin Prenda',
             beforeDesc: 'Foto con top o blusa',
             afterDesc: 'Levanta su top y luego la prenda desaparece del todo — video único fluido',
@@ -556,7 +393,7 @@
     ];
     EXTRA_VIDEO_PRESETS.forEach((cfg, idx) => {
         PRESETS.push(Object.assign({}, VIDEO_LORA_DEFAULTS, cfg, {
-            name: `${15 + idx}. ${cfg.name}`
+            name: `${8 + idx}. ${cfg.name}`
         }));
     });
     // Preset final totalmente personalizable (prompt libre + LoRA a elección)
@@ -564,7 +401,7 @@
         id: 'vid-custom',
         loraId: null,
         customLoraSelectable: true,
-        name: `${15 + EXTRA_VIDEO_PRESETS.length}. ✨ Personalizado (Prompt Libre)`,
+        name: `${8 + EXTRA_VIDEO_PRESETS.length}. ✨ Personalizado (Prompt Libre)`,
         badge: 'Wan 2.1 Custom',
         beforeDesc: 'Cualquier foto',
         afterDesc: 'Video según tu propio prompt con el LoRA que elijas',
@@ -580,34 +417,6 @@
     // previewLink: URL externa (Drive) con un GIF/video de muestra real
     // =====================================================================
     const PRESET_DETAILS = {
-        'img-realism': {
-            desc: 'Desnuda completamente a la persona conservando rostro, pose y fondo.',
-            tips: 'Foto de medio cuerpo o cuerpo completo, persona centrada con buena luz.'
-        },
-        'img-fullbody': {
-            desc: 'Expande la foto hacia abajo completando cadera, muslos y piernas, y la desnuda.',
-            tips: 'Ideal con fotos cortadas a la cintura o muslos; no uses encuadres de solo rostro.'
-        },
-        'img-topless': {
-            desc: 'Quita solo la parte de arriba dejando el pecho descubierto, conserva la ropa de abajo.',
-            tips: 'Medio cuerpo con top, blusa o bikini visibles.'
-        },
-        'img-outfit': {
-            desc: 'Cambia la ropa por lencería de encaje transparente.',
-            tips: 'Funciona con cualquier prenda; mejor si es ajustada al cuerpo.'
-        },
-        'img-pose': {
-            desc: 'Viste un micro bikini de hilo que apenas cubre nada.',
-            tips: 'Cuerpo completo o medio cuerpo, de pie o sentada.'
-        },
-        'img-upscale': {
-            desc: 'Abre la camisa o blusa exponiendo el pecho.',
-            tips: 'Fotos con camisa, blusa o chaqueta; mejor si tiene botones.'
-        },
-        'img-enhance': {
-            desc: 'Restaura la foto sin desnudar: quita grano y mejora nitidez.',
-            tips: 'Cualquier foto con ruido, mala luz o compresión.'
-        },
         'vid-breathing': {
             desc: 'Se quita la parte de arriba y queda en topless frente a cámara.',
             tips: 'Foto con top o camiseta puesta, medio cuerpo, mirando a cámara.',

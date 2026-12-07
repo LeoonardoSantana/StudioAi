@@ -10,28 +10,24 @@
     const StudioAI = (global.StudioAI = global.StudioAI || {});
 
     const state = {
-        currentMode: 'img2img',
+        currentMode: 'img2vid',
         videoDurationSeconds: 5,
         base64UploadedImage: null,
         uploadedImages: [],
         uploadedImgWidth: 768,
         uploadedImgHeight: 768,
-        fixedRefBefore: null,
-        fixedRefAfter: null,
         currentPreset: null,
         customLoraId: null,
-        currentFilter: 'image',
+        currentFilter: 'video',
         viewerMode: 'compare',
         lastGeneratedResultUrl: null,
         lastGeneratedMediaType: 'image',
-        lastGeneratedDimensions: null,
         isGenerating: false,
         generationQueue: [],
         isCheckingServer: false,
         isCheckingBilling: false,
         billingCheckPromise: null,
         lastBillingStatus: null,
-        lastImageGpuWarmAt: 0,
         lastVideoGpuWarmAt: 0,
         videoGpuReady: false,
         videoWarmTimer: null,
@@ -242,12 +238,6 @@
     const DEFAULT_MODAL_URL =
         'https://leoonardo170--estudio-ia-serverless-api.us-east.modal.run';
 
-    function getGeneratedImageFallback() {
-        return state.lastGeneratedMediaType === 'image'
-            ? state.lastGeneratedResultUrl
-            : null;
-    }
-
     async function loadSavedSettings() {
         // 1. Cargar URL de API
         const params = new URLSearchParams(global.location.search);
@@ -264,48 +254,12 @@
         }
 
         // 2. Cargar overrides manuales opcionales del comparador Antes/Después
-        const savedBefore = await StudioAI.Storage.getSetting('fixedRefBefore');
-        const savedAfter = await StudioAI.Storage.getSetting('fixedRefAfter');
-        if (savedBefore) state.fixedRefBefore = savedBefore;
-        if (savedAfter) state.fixedRefAfter = savedAfter;
     }
 
     /**
      * Guarda un override manual opcional para el comparador Antes/Después.
      * Si el preset ya incluye sus imágenes, estas rutas solo actúan como respaldo.
      */
-    function uploadFixedReference(side, event) {
-        const files = event && event.target && event.target.files;
-        if (!files || files.length === 0) return;
-        const file = files[0];
-        if (!file.type || !file.type.startsWith('image/')) {
-            showMessage('Selecciona una imagen válida para tu referencia fija.', true);
-            return;
-        }
-
-        const reader = new FileReader();
-        reader.onload = async function (e) {
-            const compressed = await StudioAI.Viewer.compressAndResizeImage(e.target.result, 1280);
-            if (side === 'before') {
-                state.fixedRefBefore = compressed.dataUrl;
-                await StudioAI.Storage.saveSetting('fixedRefBefore', compressed.dataUrl);
-                showMessage('Imagen de referencia "ANTES" guardada como ajuste manual.');
-            } else {
-                state.fixedRefAfter = compressed.dataUrl;
-                await StudioAI.Storage.saveSetting('fixedRefAfter', compressed.dataUrl);
-                showMessage('Imagen de referencia "DESPUÉS" guardada como ajuste manual.');
-            }
-
-            StudioAI.Viewer.updateBeforeAfterVisuals(
-                state.currentPreset || StudioAI.Config.PRESETS[0],
-                state.fixedRefBefore,
-                state.fixedRefAfter,
-                getGeneratedImageFallback()
-            );
-        };
-        reader.readAsDataURL(file);
-    }
-
     async function copyShareableUrl() {
         const apiInput = document.getElementById('apiUrl');
         const currentApi = apiInput ? apiInput.value.trim() : '';
@@ -384,65 +338,6 @@
     function setElementHidden(id, hidden) {
         const el = document.getElementById(id);
         if (el) el.classList.toggle('hidden', hidden);
-    }
-
-    function updateModeVisibility(category) {
-        const isVideo = category === 'video';
-        const imageOnlyIds = [
-            'denoiseOption',
-            'draftOption'
-        ];
-        const videoOnlyIds = [
-            'videoDurationBox',
-            'promptAssistantBox'
-        ];
-
-        imageOnlyIds.forEach((id) => setElementHidden(id, isVideo));
-        videoOnlyIds.forEach((id) => setElementHidden(id, !isVideo));
-
-        const uploadTitle = document.getElementById('uploadTitle');
-        const uploadHint = document.getElementById('uploadHint');
-        const promptEl = document.getElementById('prompt');
-
-        if (uploadTitle) {
-            uploadTitle.textContent = isVideo
-                ? 'Sube la imagen base para animar'
-                : 'Sube tu imagen a procesar';
-        }
-        if (uploadHint) {
-            uploadHint.textContent = isVideo
-                ? 'Wan 2.1 usará esta foto como primer fotograma'
-                : 'No reemplaza tus imágenes de referencia de la derecha';
-        }
-        if (promptEl) {
-            promptEl.placeholder = isVideo
-                ? 'Elige un preset de video o describe el movimiento que debe hacer...'
-                : 'Elige un preset de foto o describe la ropa, anatomía o pose que quieres cambiar...';
-        }
-    }
-
-    function setMainCategory(category) {
-        const btnImg = document.getElementById('tab-cat-image');
-        const btnVid = document.getElementById('tab-cat-video');
-
-        const activeClass =
-            'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow transition flex items-center justify-center gap-2';
-        const inactiveClass =
-            'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition flex items-center justify-center gap-2';
-
-        if (category === 'image') {
-            if (btnImg) btnImg.className = activeClass;
-            if (btnVid) btnVid.className = inactiveClass;
-            updateModeVisibility('image');
-            filterPresets('image');
-            selectPreset('img-realism');
-        } else {
-            if (btnVid) btnVid.className = activeClass;
-            if (btnImg) btnImg.className = inactiveClass;
-            updateModeVisibility('video');
-            filterPresets('video');
-            selectPreset('vid-breathing');
-        }
     }
 
     function setVideoDuration(seconds) {
@@ -658,20 +553,6 @@
         });
     }
 
-    function filterPresets(type) {
-        state.currentFilter = type;
-        ['image', 'video'].forEach((t) => {
-            const btn = document.getElementById(`filter-${t}`);
-            if (btn) {
-                btn.className =
-                    t === type
-                        ? 'px-2.5 py-1 rounded-lg bg-indigo-600 text-white font-medium'
-                        : 'px-2.5 py-1 rounded-lg text-slate-400 hover:text-white';
-            }
-        });
-        renderPresets();
-    }
-
     // La GPU de video (A100) solo se declara lista cuando una llamada
     // warmup real se ejecutó en el contenedor — así el modelo ya está
     // cargado y el trabajo no muere esperando en cola durante el arranque.
@@ -709,7 +590,6 @@
             job.preset ? job.preset.id : 'custom',
             job.prompt,
             job.videoDurationSeconds,
-            job.draftMode ? 'd' : '',
             fp
         ].join('|');
     }
@@ -854,8 +734,6 @@
         const stepsValEl = document.getElementById('stepsVal');
         const cfgEl = document.getElementById('cfg');
         const cfgValEl = document.getElementById('cfgVal');
-        const denoiseEl = document.getElementById('denoise');
-        const denoiseValEl = document.getElementById('denoiseVal');
         const loraEl = document.getElementById('loraScale');
         const loraValEl = document.getElementById('loraVal');
 
@@ -872,8 +750,6 @@
         if (stepsValEl) stepsValEl.textContent = String(preset.steps);
         if (cfgEl) cfgEl.value = String(preset.cfg);
         if (cfgValEl) cfgValEl.textContent = String(preset.cfg);
-        if (denoiseEl) denoiseEl.value = String(preset.denoise);
-        if (denoiseValEl) denoiseValEl.textContent = String(preset.denoise);
         if (loraEl && typeof preset.loraScale === 'number') {
             loraEl.value = String(preset.loraScale);
         }
@@ -881,154 +757,37 @@
             loraValEl.textContent = String(preset.loraScale);
         }
 
-        updateModeVisibility(preset.category);
         syncChainDurationUi(preset);
 
         renderPresets();
 
-        setViewerMode(preset.category === 'video' ? 'video' : 'compare');
-
-        if (preset.category === 'video') {
-            ensureVideoGpuWarm();
-        } else {
-            stopVideoWarm();
-            state.videoGpuReady = false;
-        }
+        setViewerMode();
+        ensureVideoGpuWarm();
         refreshVideoGate();
     }
 
-    function setViewerMode(mode) {
-        const isVideoPreset =
-            state.currentPreset && state.currentPreset.category === 'video';
-        const hasImageResult =
-            state.lastGeneratedMediaType === 'image' &&
-            Boolean(state.lastGeneratedResultUrl);
-
-        if (isVideoPreset) {
-            mode = 'video';
-        } else {
-            if (mode === 'video' || (mode === 'result' && !hasImageResult)) {
-                mode = 'compare';
-            }
-        }
-
-        state.viewerMode = mode;
-        const compareEl = document.getElementById('compareContainer');
+    function setViewerMode() {
+        state.viewerMode = 'video';
         const videoEl = document.getElementById('videoDemoContainer');
-        const resultContainerEl = document.getElementById('resultContainer');
-        const btnCompare = document.getElementById('btnViewCompare');
-        const btnVideo = document.getElementById('btnViewVideo');
-        const btnResult = document.getElementById('btnViewResult');
-        const btnUseForVideo = document.getElementById('btnUseForVideo');
         const badge = document.getElementById('viewerModeBadge');
         const hint = document.getElementById('viewerHint');
         const resultVideo = document.getElementById('resultVideo');
+        const resultImg = document.getElementById('resultImage');
 
-        if (resultVideo && mode !== 'video') {
+        if (resultVideo && resultVideo.classList.contains('hidden')) {
             resultVideo.pause();
-            resultVideo.classList.add('hidden');
         }
-
-        const activeBtnClass =
-            'text-xs px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-medium transition';
-        const inactiveBtnClass =
-            'text-xs px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white font-medium transition';
-
-        if (btnCompare) {
-            btnCompare.className = mode === 'compare' ? activeBtnClass : inactiveBtnClass;
-            btnCompare.classList.toggle('hidden', isVideoPreset);
-        }
-        if (btnVideo) {
-            btnVideo.className = mode === 'video' ? activeBtnClass : inactiveBtnClass;
-            btnVideo.classList.toggle('hidden', !isVideoPreset);
-        }
-        if (btnResult) {
-            btnResult.className = mode === 'result' ? activeBtnClass : inactiveBtnClass;
-            btnResult.classList.toggle(
-                'hidden',
-                isVideoPreset || !hasImageResult
-            );
-        }
-        if (btnUseForVideo) {
-            btnUseForVideo.classList.toggle(
-                'hidden',
-                isVideoPreset || !hasImageResult
-            );
-        }
-
-        if (compareEl) compareEl.classList.add('hidden');
         if (videoEl) {
-            videoEl.classList.add('hidden');
-            videoEl.classList.remove('flex');
+            videoEl.classList.remove('hidden');
+            videoEl.classList.add('flex');
         }
-        if (resultContainerEl) {
-            resultContainerEl.classList.add('hidden');
-            resultContainerEl.classList.remove('flex');
-        }
+        if (badge) badge.textContent = '🎬 Vista previa GIF + Wan 2.1 I2V';
+        if (hint) hint.textContent = 'Solo se muestra el GIF incluido del preset según 5s, 10s o 20s';
 
-        if (mode === 'video') {
-            if (videoEl) {
-                videoEl.classList.remove('hidden');
-                videoEl.classList.add('flex');
-            }
-            if (badge) badge.textContent = '🎬 Vista previa GIF + Wan 2.1 I2V';
-            if (hint) hint.textContent = 'Solo se muestra el GIF incluido del preset según 5s, 10s o 20s';
-
-            StudioAI.Viewer.startVideoDemoCanvas(
-                state.currentPreset,
-                state.videoDurationSeconds,
-                state.base64UploadedImage
-            );
-        } else if (mode === 'result') {
-            StudioAI.Viewer.stopVideoDemoCanvas();
-            if (resultContainerEl) {
-                resultContainerEl.classList.remove('hidden');
-                resultContainerEl.classList.add('flex');
-            }
-            if (badge) badge.textContent = '✨ Resultado Generado por IA';
-            if (hint) hint.textContent = 'Tu imagen generada está lista y guardada en tu historial';
-        } else {
-            StudioAI.Viewer.stopVideoDemoCanvas();
-            if (compareEl) compareEl.classList.remove('hidden');
-            if (badge) badge.textContent = '↔ Ejemplos Antes y Después del Preset';
-            if (hint) hint.textContent = 'Imágenes incluidas en el proyecto; los botones solo sirven para cambiarlas manualmente';
-
-            StudioAI.Viewer.updateBeforeAfterVisuals(
-                state.currentPreset || StudioAI.Config.PRESETS[0],
-                state.fixedRefBefore,
-                state.fixedRefAfter,
-                getGeneratedImageFallback()
-            );
-        }
-    }
-
-    function useResultForVideo() {
-        if (!state.lastGeneratedResultUrl || state.lastGeneratedMediaType !== 'image') {
-            showMessage('Primero genera o selecciona una imagen editada para enviarla a Video.', true);
-            return;
-        }
-
-        state.base64UploadedImage = state.lastGeneratedResultUrl;
-        const resultDims = state.lastGeneratedDimensions || {};
-        state.uploadedImages = [{
-            dataUrl: state.lastGeneratedResultUrl,
-            width: resultDims.width || state.uploadedImgWidth,
-            height: resultDims.height || state.uploadedImgHeight
-        }];
-        const img = document.getElementById('uploadedPreview');
-        const placeholder = document.getElementById('uploadPlaceholder');
-        const btnRemove = document.getElementById('btnRemoveUpload');
-
-        if (img) {
-            img.src = state.base64UploadedImage;
-            img.classList.remove('hidden');
-        }
-        if (placeholder) placeholder.classList.add('hidden');
-        if (btnRemove) btnRemove.classList.remove('hidden');
-
-        setMainCategory('video');
-        showMessage(
-            'Tu foto generada se cargó como base en el Paso 1. Elige un preset de video y pulsa "✨ 3. Generar" para animarla con Wan 2.1.'
+        StudioAI.Viewer.startVideoDemoCanvas(
+            state.currentPreset,
+            state.videoDurationSeconds,
+            state.base64UploadedImage
         );
     }
 
@@ -1270,16 +1029,12 @@
         const playableUrl = getPlayableMediaUrl(item.dataUrl);
         const resultVideo = document.getElementById('resultVideo');
         const resultImg = document.getElementById('resultImage');
-        const btnSendToVid = document.getElementById('btnUseForVideo');
 
         if (isVideoStream) {
             state.lastGeneratedResultUrl = item.dataUrl;
             state.lastGeneratedMediaType = 'video';
-            if (!state.currentPreset || state.currentPreset.category !== 'video') {
-                setMainCategory('video');
-            }
-            if (btnSendToVid) btnSendToVid.classList.add('hidden');
-            setViewerMode('video');
+            if (resultImg) resultImg.classList.add('hidden');
+            setViewerMode();
             if (resultVideo) {
                 resultVideo.src = playableUrl;
                 resultVideo.classList.remove('hidden');
@@ -1291,14 +1046,20 @@
 
         state.lastGeneratedResultUrl = item.dataUrl;
         state.lastGeneratedMediaType = 'image';
-        if (!state.currentPreset || state.currentPreset.category !== 'image') {
-            setMainCategory('image');
+        if (resultVideo) {
+            resultVideo.pause();
+            resultVideo.classList.add('hidden');
         }
-        if (btnSendToVid) btnSendToVid.classList.remove('hidden');
+        StudioAI.Viewer.stopVideoDemoCanvas();
+        const videoBox = document.getElementById('videoDemoContainer');
+        if (videoBox) {
+            videoBox.classList.remove('hidden');
+            videoBox.classList.add('flex');
+        }
         if (resultImg) {
             resultImg.src = playableUrl;
+            resultImg.classList.remove('hidden');
         }
-        setViewerMode('result');
 
         showMessage(
             `Mostrando resultado guardado: ${item.presetName}${
@@ -1395,31 +1156,19 @@
     }
 
     async function presentAndSaveResult(response, meta) {
-        const btnSendToVid = document.getElementById('btnUseForVideo');
         const resultVideo = document.getElementById('resultVideo');
         const resultImg = document.getElementById('resultImage');
 
         state.lastGeneratedResultUrl = response.dataUrl;
-        state.lastGeneratedMediaType = response.mediaType || meta.fallbackType || 'image';
-        state.lastGeneratedDimensions = response.dimensions || null;
+        state.lastGeneratedMediaType = response.mediaType || meta.fallbackType || 'video';
         const playableResultUrl = getPlayableMediaUrl(response.dataUrl);
 
-        if (state.lastGeneratedMediaType === 'video') {
-            const jobPreset = meta.preset !== undefined ? meta.preset : state.currentPreset;
-            if (!jobPreset || jobPreset.category !== 'video') {
-                setMainCategory('video');
-            }
-            if (btnSendToVid) btnSendToVid.classList.add('hidden');
-            setViewerMode('video');
-            if (resultVideo) {
-                resultVideo.src = playableResultUrl;
-                resultVideo.classList.remove('hidden');
-                resultVideo.play().catch(() => {});
-            }
-        } else {
-            if (btnSendToVid) btnSendToVid.classList.remove('hidden');
-            if (resultImg) resultImg.src = playableResultUrl;
-            setViewerMode('result');
+        if (resultImg) resultImg.classList.add('hidden');
+        setViewerMode();
+        if (resultVideo) {
+            resultVideo.src = playableResultUrl;
+            resultVideo.classList.remove('hidden');
+            resultVideo.play().catch(() => {});
         }
         scrollViewerIntoViewOnMobile();
 
@@ -1494,14 +1243,12 @@
         const promptInput = document.getElementById('prompt');
         const stepsInput = document.getElementById('steps');
         const cfgInput = document.getElementById('cfg');
-        const denoiseInput = document.getElementById('denoise');
         const loraInput = document.getElementById('loraScale');
 
         const rawUrl = apiInput ? apiInput.value.trim() : '';
         const prompt = promptInput ? promptInput.value.trim() : '';
         const steps = stepsInput ? parseInt(stepsInput.value, 10) : 26;
         const cfgScale = cfgInput ? parseFloat(cfgInput.value) : 6.5;
-        const denoiseStrength = denoiseInput ? parseFloat(denoiseInput.value) : 0.62;
         const loraScale = loraInput ? parseFloat(loraInput.value) : 0.0;
 
         if (!rawUrl) {
@@ -1523,16 +1270,10 @@
         const isVideoMode = Boolean(
             state.currentPreset && state.currentPreset.category === 'video'
         );
-        const isEnhanceMode = Boolean(
-            state.currentPreset && state.currentPreset.maskTarget === 'enhance'
-        );
-        const isFullBodyMode = Boolean(
-            state.currentPreset && state.currentPreset.maskTarget === 'full_body'
-        );
 
         if (isVideoMode && !state.base64UploadedImage) {
             showMessage(
-                'Wan 2.1 I2V necesita una imagen base en el Paso 1 para animarla (o primero genera una foto y pulsa "Pasar Resultado a Video").',
+                'Wan 2.1 I2V necesita una imagen base en el Paso 1 para animarla.',
                 true
             );
             return;
@@ -1587,21 +1328,12 @@
             prompt,
             steps,
             cfgScale,
-            denoiseStrength,
             loraScale,
             preset: state.currentPreset,
             customLoraId: state.customLoraId,
             videoDurationSeconds: state.videoDurationSeconds,
             isVideoMode,
-            isEnhanceMode,
-            isFullBodyMode,
             imageQueue: imageQueue.slice(),
-            draftMode: isVideoMode
-                ? false
-                : Boolean(
-                    document.getElementById('draftMode') &&
-                    document.getElementById('draftMode').checked
-                ),
             presetTitle: state.currentPreset ? state.currentPreset.name : 'Personalizado'
         };
 
@@ -1671,12 +1403,9 @@
             prompt,
             steps,
             cfgScale,
-            denoiseStrength,
             loraScale,
             videoDurationSeconds,
             isVideoMode,
-            isEnhanceMode,
-            isFullBodyMode,
             imageQueue,
             presetTitle
         } = job;
@@ -1692,9 +1421,7 @@
         const viewerEta = document.getElementById('viewerProgressEta');
 
         const nowMs = Date.now();
-        const isGpuWarm = isVideoMode
-            ? nowMs - state.lastVideoGpuWarmAt < 110000
-            : nowMs - state.lastImageGpuWarmAt < 140000;
+        const isGpuWarm = nowMs - state.lastVideoGpuWarmAt < 110000;
 
         // Tiempo total estimado según duración real y si la GPU ya está encendida
         const chainSteps =
@@ -1708,15 +1435,8 @@
         const baseVideoEstimate = chainSteps
             ? 45 * chainSteps
             : videoEstimate[videoDurationSeconds] || videoEstimate[5];
-        const estTotalSec = isVideoMode
-            ? baseVideoEstimate * imageQueue.length + (isGpuWarm ? 0 : 35)
-            : isGpuWarm
-            ? isFullBodyMode
-                ? 55
-                : 22
-            : isFullBodyMode
-            ? 95
-            : 58;
+        const estTotalSec =
+            baseVideoEstimate * imageQueue.length + (isGpuWarm ? 0 : 35);
 
         const startMs = Date.now();
         let batchIndex = 0;
@@ -1834,37 +1554,6 @@
                 } else {
                     phaseText = 'Fase 3/3: Codificando archivo de video MP4...';
                 }
-            } else if (isEnhanceMode) {
-                subText = 'Real-ESRGAN + restauración fotográfica sin cambiar identidad';
-                if (!isGpuWarm && elapsedSec < 16) {
-                    phaseText = 'Fase 1/3: Despertando GPU A100-80GB y cargando restaurador...';
-                } else if (pct < 82) {
-                    phaseText = 'Fase 2/3: Eliminando grano y reconstruyendo detalle...';
-                } else {
-                    phaseText = 'Fase 3/3: Ajustando nitidez, color e iluminación...';
-                }
-            } else if (isFullBodyMode) {
-                subText = 'Etapa 1 tipo expand4 + etapa 2 de cuerpo completo';
-                if (!isGpuWarm && elapsedSec < 16) {
-                    phaseText = 'Fase 1/4: Despertando GPU A100-80GB y cargando modelo...';
-                } else if (pct < 34) {
-                    phaseText = 'Fase 2/4: Generando la base con pose protegida...';
-                } else if (pct < 82) {
-                    phaseText = 'Fase 3/4: Completando cadera, muslos y piernas...';
-                } else {
-                    phaseText = 'Fase 4/4: Uniendo iluminación y fondo...';
-                }
-            } else {
-                subText = 'Detección automática de ropa + Rostro 100% protegido';
-                if (!isGpuWarm && elapsedSec < 16) {
-                    phaseText = 'Fase 1/3: Despertando GPU A100-80GB y cargando modelo...';
-                } else if (pct < 32) {
-                    phaseText = 'Fase 1/3: Detectando y borrando ropa automáticamente...';
-                } else if (pct < 85) {
-                    phaseText = `Fase 2/3: Renderizando ${steps} pasos en alta definición...`;
-                } else {
-                    phaseText = 'Fase 3/3: Fusionando rostro intacto e iluminación...';
-                }
             }
 
             const etaText =
@@ -1892,60 +1581,17 @@
                 : StudioAI.Config.DEFAULT_NEGATIVE_PROMPT,
             steps,
             cfgScale,
-            denoiseStrength,
             loraScale,
             loraId: job.preset
                 ? job.preset.customLoraSelectable
                     ? job.customLoraId || 'none'
                     : job.preset.loraId
                 : null,
-            maskTarget: job.preset ? job.preset.maskTarget : 'all_clothes',
-            skinPreAdapt: job.preset ? job.preset.skinPreAdapt : true,
-            isVideo: isVideoMode,
-            draft: isVideoMode ? null : Boolean(job.draftMode),
+            isVideo: true,
             videoDurationSeconds,
             chain: job.preset ? job.preset.chain : null,
             bodyOnly: job.preset ? job.preset.bodyOnly : null,
             seed: job.preset ? job.preset.seed : null,
-            preserveLimbs: job.preset
-                ? job.preset.preserveLimbs
-                : null,
-            blendMode: job.preset
-                ? job.preset.blendMode
-                : null,
-            detailRestore: job.preset
-                ? job.preset.detailRestore
-                : null,
-            colorRestore: job.preset
-                ? job.preset.colorRestore
-                : null,
-            expandBody: job.preset
-                ? job.preset.expandBody
-                : null,
-            fullBody: job.preset
-                ? job.preset.fullBody
-                : null,
-            frameScale: job.preset
-                ? job.preset.frameScale
-                : null,
-            frameAlignX: job.preset
-                ? job.preset.frameAlignX
-                : null,
-            controlScale: job.preset
-                ? job.preset.controlScale
-                : null,
-            outpaintSteps: job.preset
-                ? job.preset.outpaintSteps
-                : null,
-            outpaintControlScale: job.preset
-                ? job.preset.outpaintControlScale
-                : null,
-            refineStrength: job.preset
-                ? job.preset.refineStrength
-                : null,
-            extendRatio: job.preset
-                ? job.preset.extendRatio
-                : null,
             onProgress: isVideoMode ? handleServerProgress : null
         };
 
@@ -1985,8 +1631,6 @@
 
                 if (isVideoMode) {
                     state.lastVideoGpuWarmAt = Date.now();
-                } else {
-                    state.lastImageGpuWarmAt = Date.now();
                 }
 
                 const totalElapsed = Math.max(1, Math.round((Date.now() - startMs) / 1000));
@@ -2077,7 +1721,6 @@
     async function init() {
         bindDragAndDrop();
         bindKeyboardShortcuts();
-        StudioAI.Viewer.bindCompareTouch();
         if (typeof global.showDirectoryPicker === 'function') {
             setElementHidden('btnFolderSync', false);
         }
@@ -2085,7 +1728,7 @@
         await StudioAI.Storage.init();
         await loadSavedSettings();
         await loadHistoryGallery();
-        setMainCategory('image');
+        selectPreset('vid-breathing');
         resumePendingJob().catch(() => {});
 
         const apiInput = document.getElementById('apiUrl');
@@ -2104,20 +1747,15 @@
         saveApiUrlSetting,
         checkServerStatus,
         toggleSettingsModal,
-        setMainCategory,
         previewUpload,
         clearUploadedImage,
-        uploadFixedReference,
         setVideoDuration,
         setCustomLora,
         applyAssistantPrompt,
         resetPresetPrompt,
         generateMedia,
         setViewerMode,
-        useResultForVideo,
-        moveCompareSlider: StudioAI.Viewer.moveCompareSlider,
         toggleVideoPause: StudioAI.Viewer.toggleVideoPause,
-        filterPresets,
         selectPreset,
         connectLocalProjectFolder,
         clearAllHistory,
