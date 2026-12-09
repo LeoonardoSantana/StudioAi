@@ -1344,8 +1344,13 @@ class VideoEngine:
         fps = 16
         if payload.get("interpolate", True) is not False:
             self._report_job_progress({"phase": "interpolating"})
-            out_frames = [self._to_uint8_rgb(f) for f in out_frames]
             out_frames = self._interpolate_frames_2x(out_frames)
+            # export_to_video asume float [0,1] y multiplica x255 internamente;
+            # pasar uint8 causaria overflow (v*255 mod 256 = inversion exacta)
+            out_frames = [
+                f.astype(np.float32) / 255.0 if f.dtype == np.uint8 else f
+                for f in out_frames
+            ]
             fps = 32
         export_to_video(out_frames, tmp_path, fps=fps)
         with open(tmp_path, "rb") as f:
