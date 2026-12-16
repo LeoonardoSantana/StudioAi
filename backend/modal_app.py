@@ -299,7 +299,7 @@ engine_image = (
         "accelerate>=1.4.0",
         "peft>=0.15.0",
         "torchao>=0.8.0,<0.10.0",
-        "safetensors==0.5.2",
+        "safetensors>=0.5.2",
         "fastapi[standard]==0.115.8",
         "pillow==11.1.0",
         "imageio==2.37.0",
@@ -327,96 +327,7 @@ app = modal.App(
 # =====================================================================
 # MOTOR 2: WAN 2.1 I2V (MAGESPACE BF16 + ESCALADO 0-255 ANTI-VIDEO NEGRO)
 # =====================================================================
-@app.cls(
-    gpu="A100-80GB",
-    volumes={VOLUME_PATH: vol},
-    scaledown_window=60,
-    timeout=900,
-    retries=1,
-)
-class VideoEngine:
-    @modal.enter()
-    def setup(self):
-        import urllib.request
-        import torch
-        from diffusers import (
-            AutoencoderKLWan,
-            UniPCMultistepScheduler,
-            WanImageToVideoPipeline,
-        )
-        from huggingface_hub import snapshot_download
-        from transformers import CLIPVisionModelWithProjection
-
-        try:
-            _job_progress_dict().put(
-                "video_engine_boot",
-                {"state": "loading", "t": time.time()},
-            )
-        except Exception:
-            pass
-
-        wan_cache = f"{VOLUME_PATH}/wan21_magespace_bf16"
-        lora_dir = f"{VOLUME_PATH}/wan_loras"
-        os.makedirs(wan_cache, exist_ok=True)
-        os.makedirs(lora_dir, exist_ok=True)
-
-        marker = f"{wan_cache}/.ready"
-        if not os.path.exists(marker):
-            snapshot_download(
-                repo_id=WAN_LIGHTNING_BF16_REPO,
-                local_dir=wan_cache,
-            )
-            with open(marker, "w") as f:
-                f.write("ok")
-            vol.commit()
-
-        self.lora_dir = lora_dir
-        self._scan_loras()
-        self._setup_rife()
-
-        image_encoder = CLIPVisionModelWithProjection.from_pretrained(
-            wan_cache,
-            subfolder="image_encoder",
-            torch_dtype=torch.float32,
-            local_files_only=True,
-        )
-        vae = AutoencoderKLWan.from_pretrained(
-            wan_cache,
-            subfolder="vae",
-            torch_dtype=torch.float32,
-            local_files_only=True,
-        )
-        self.pipe = WanImageToVideoPipeline.from_pretrained(
-            wan_cache,
-            vae=vae,
-            image_encoder=image_encoder,
-            torch_dtype=torch.bfloat16,
-            local_files_only=True,
-        )
-        self.pipe.scheduler = UniPCMultistepScheduler.from_config(
-            self.pipe.scheduler.config,
-            flow_shift=8.0,
-        )
-        self.pipe.vae.enable_tiling()
-        self.pipe.to("cuda")
-
-        self.current_loaded_lora = None
-        try:
-            from ultralytics import YOLO
-
-            self.pose_model = YOLO("/root/models/yolov8n-pose.pt")
-        except Exception as e:
-            print(f"Video pose model warn: {e}")
-            self.pose_model = None
-
-        try:
-            _job_progress_dict().put(
-                "video_engine_boot",
-                {"state": "ready", "t": time.time()},
-            )
-        except Exception:
-            pass
-
+class VideoCore:
     def _scan_loras(self):
         self.lora_paths = {}
         for lora_id in CIVITAI_WAN_LORAS:
@@ -452,7 +363,6 @@ class VideoEngine:
         self.rife.device()
         print("RIFE cargado para interpolacion 2x")
 
-    @modal.method()
     def warmup(self):
         """Ping barato: solo corre cuando el contenedor ya terminó setup()."""
         return {"ok": True}
@@ -1109,7 +1019,6 @@ class VideoEngine:
             out.append(frames[i + 1])
         return out
 
-    @modal.method()
     def generate_video(self, payload: dict) -> str:
         import numpy as np
         import torch
@@ -1366,6 +1275,104 @@ class VideoEngine:
         return video_b64
 
 
+@app.cls(
+    gpu="A100-80GB",
+    volumes={VOLUME_PATH: vol},
+    scaledown_window=60,
+    timeout=900,
+    retries=1,
+)
+class VideoEngine(VideoCore):
+    @modal.enter()
+    def setup(self):
+        import urllib.request
+        import torch
+        from diffusers import (
+            AutoencoderKLWan,
+            UniPCMultistepScheduler,
+            WanImageToVideoPipeline,
+        )
+        from huggingface_hub import snapshot_download
+        from transformers import CLIPVisionModelWithProjection
+
+        try:
+            _job_progress_dict().put(
+                "video_engine_boot",
+                {"state": "loading", "t": time.time()},
+            )
+        except Exception:
+            pass
+
+        wan_cache = f"{VOLUME_PATH}/wan21_magespace_bf16"
+        lora_dir = f"{VOLUME_PATH}/wan_loras"
+        os.makedirs(wan_cache, exist_ok=True)
+        os.makedirs(lora_dir, exist_ok=True)
+
+        marker = f"{wan_cache}/.ready"
+        if not os.path.exists(marker):
+            snapshot_download(
+                repo_id=WAN_LIGHTNING_BF16_REPO,
+                local_dir=wan_cache,
+            )
+            with open(marker, "w") as f:
+                f.write("ok")
+            vol.commit()
+
+        self.lora_dir = lora_dir
+        self._scan_loras()
+        self._setup_rife()
+
+        image_encoder = CLIPVisionModelWithProjection.from_pretrained(
+            wan_cache,
+            subfolder="image_encoder",
+            torch_dtype=torch.float32,
+            local_files_only=True,
+        )
+        vae = AutoencoderKLWan.from_pretrained(
+            wan_cache,
+            subfolder="vae",
+            torch_dtype=torch.float32,
+            local_files_only=True,
+        )
+        self.pipe = WanImageToVideoPipeline.from_pretrained(
+            wan_cache,
+            vae=vae,
+            image_encoder=image_encoder,
+            torch_dtype=torch.bfloat16,
+            local_files_only=True,
+        )
+        self.pipe.scheduler = UniPCMultistepScheduler.from_config(
+            self.pipe.scheduler.config,
+            flow_shift=8.0,
+        )
+        self.pipe.vae.enable_tiling()
+        self.pipe.to("cuda")
+
+        self.current_loaded_lora = None
+        try:
+            from ultralytics import YOLO
+
+            self.pose_model = YOLO("/root/models/yolov8n-pose.pt")
+        except Exception as e:
+            print(f"Video pose model warn: {e}")
+            self.pose_model = None
+
+        try:
+            _job_progress_dict().put(
+                "video_engine_boot",
+                {"state": "ready", "t": time.time()},
+            )
+        except Exception:
+            pass
+
+    @modal.method()
+    def warmup(self):
+        return super().warmup()
+
+    @modal.method()
+    def generate_video(self, payload: dict) -> str:
+        return super().generate_video(payload)
+
 # =====================================================================
 # MOTOR 3: WAN 2.2 I2V A14B MoE (FP8 + LIGHTNING 4P + LORAS EN LOW-NOISE)
 # =====================================================================
@@ -1412,7 +1419,7 @@ def preload_wan22():
     timeout=900,
     retries=1,
 )
-class VideoEngine22(VideoEngine):
+class VideoEngine22(VideoCore):
     @modal.enter()
     def setup(self):
         import torch
@@ -1541,6 +1548,14 @@ class VideoEngine22(VideoEngine):
         if orig_img.width >= orig_img.height:
             return (1280, 720) if hd else (832, 480)
         return (720, 1280) if hd else (480, 832)
+
+    @modal.method()
+    def warmup(self):
+        return super().warmup()
+
+    @modal.method()
+    def generate_video(self, payload: dict) -> str:
+        return super().generate_video(payload)
 
 
 # =====================================================================
