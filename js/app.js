@@ -12,6 +12,7 @@
     const state = {
         currentMode: 'img2vid',
         videoDurationSeconds: 5,
+        videoHd: false,
         base64UploadedImage: null,
         uploadedImages: [],
         uploadedImgWidth: 768,
@@ -340,6 +341,18 @@
         if (el) el.classList.toggle('hidden', hidden);
     }
 
+    function setVideoHd(flag) {
+        state.videoHd = Boolean(flag);
+        const inactive =
+            'py-1.5 px-2.5 rounded-xl border border-slate-800 bg-slate-950 text-center transition hover:border-slate-700';
+        const active =
+            'py-1.5 px-2.5 rounded-xl border border-cyan-500/70 bg-cyan-950/40 text-center transition shadow-sm';
+        const on = document.getElementById('hd-on');
+        const off = document.getElementById('hd-off');
+        if (on) on.className = state.videoHd ? active : inactive;
+        if (off) off.className = state.videoHd ? inactive : active;
+    }
+
     function setVideoDuration(seconds) {
         const sec = Number(seconds) || 5;
         state.videoDurationSeconds = sec;
@@ -491,7 +504,7 @@
                     lastGroup = grp;
                     const gheader = document.createElement('div');
                     gheader.className =
-                        'sm:col-span-2 text-[10px] font-bold uppercase tracking-wide text-slate-500 border-t border-slate-800/70 pt-2 mt-1 first:border-0 first:pt-0 first:mt-0';
+                        'sm:col-span-2 text-[11px] font-bold uppercase tracking-wide text-slate-300 bg-slate-900/80 border border-slate-800/70 rounded-lg px-2.5 py-1.5 mt-2 first:mt-0';
                     gheader.textContent = meta[1];
                     grid.appendChild(gheader);
                 }
@@ -1332,6 +1345,7 @@
             preset: state.currentPreset,
             customLoraId: state.customLoraId,
             videoDurationSeconds: state.videoDurationSeconds,
+            videoHd: state.videoHd,
             isVideoMode,
             imageQueue: imageQueue.slice(),
             presetTitle: state.currentPreset ? state.currentPreset.name : 'Personalizado'
@@ -1405,6 +1419,7 @@
             cfgScale,
             loraScale,
             videoDurationSeconds,
+            videoHd,
             isVideoMode,
             imageQueue,
             presetTitle
@@ -1589,6 +1604,7 @@
                 : null,
             isVideo: true,
             videoDurationSeconds,
+            hd: Boolean(videoHd),
             chain: job.preset ? job.preset.chain : null,
             bodyOnly: job.preset ? job.preset.bodyOnly : null,
             seed: job.preset ? job.preset.seed : null,
@@ -1750,6 +1766,7 @@
         previewUpload,
         clearUploadedImage,
         setVideoDuration,
+        setVideoHd,
         setCustomLora,
         applyAssistantPrompt,
         resetPresetPrompt,

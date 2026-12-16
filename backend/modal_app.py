@@ -294,10 +294,11 @@ engine_image = (
     .pip_install(
         "torch==2.6.0",
         "torchvision==0.21.0",
-        "diffusers==0.34.0",
-        "transformers==4.49.0",
-        "accelerate==1.4.0",
+        "diffusers>=0.38.0,<0.39.0",
+        "transformers>=4.51.0",
+        "accelerate>=1.4.0",
         "peft>=0.15.0",
+        "torchao>=0.8.0,<0.10.0",
         "safetensors==0.5.2",
         "fastapi[standard]==0.115.8",
         "pillow==11.1.0",
@@ -370,12 +371,8 @@ class VideoEngine:
             vol.commit()
 
         self.lora_dir = lora_dir
-        self.lora_paths = {}
-        for lora_id in CIVITAI_WAN_LORAS:
-            lpath = f"{lora_dir}/{lora_id}.safetensors"
-            if os.path.exists(lpath) and os.path.getsize(lpath) > 10000:
-                self.lora_paths[lora_id] = lpath
-        vol.commit()
+        self._scan_loras()
+        self._setup_rife()
 
         image_encoder = CLIPVisionModelWithProjection.from_pretrained(
             wan_cache,
@@ -403,6 +400,32 @@ class VideoEngine:
         self.pipe.vae.enable_tiling()
         self.pipe.to("cuda")
 
+        self.current_loaded_lora = None
+        try:
+            from ultralytics import YOLO
+
+            self.pose_model = YOLO("/root/models/yolov8n-pose.pt")
+        except Exception as e:
+            print(f"Video pose model warn: {e}")
+            self.pose_model = None
+
+        try:
+            _job_progress_dict().put(
+                "video_engine_boot",
+                {"state": "ready", "t": time.time()},
+            )
+        except Exception:
+            pass
+
+    def _scan_loras(self):
+        self.lora_paths = {}
+        for lora_id in CIVITAI_WAN_LORAS:
+            lpath = f"{self.lora_dir}/{lora_id}.safetensors"
+            if os.path.exists(lpath) and os.path.getsize(lpath) > 10000:
+                self.lora_paths[lora_id] = lpath
+        vol.commit()
+
+    def _setup_rife(self):
         # RIFE v4.6 (interpolacion 2x): codigo vendored en /root/rife,
         # pesos versionados del zip del mirror Bash2X (mismo release v4.6).
         rife_weights_dir = f"{VOLUME_PATH}/rife_weights"
@@ -428,22 +451,6 @@ class VideoEngine:
         self.rife.eval()
         self.rife.device()
         print("RIFE cargado para interpolacion 2x")
-        self.current_loaded_lora = None
-        try:
-            from ultralytics import YOLO
-
-            self.pose_model = YOLO("/root/models/yolov8n-pose.pt")
-        except Exception as e:
-            print(f"Video pose model warn: {e}")
-            self.pose_model = None
-
-        try:
-            _job_progress_dict().put(
-                "video_engine_boot",
-                {"state": "ready", "t": time.time()},
-            )
-        except Exception:
-            pass
 
     @modal.method()
     def warmup(self):
@@ -1059,6 +1066,17 @@ class VideoEngine:
             except Exception as e:
                 print(f"LoRA scale warn: {e}")
 
+    def _set_chain_lora_scale(self, lora_id, scale):
+        try:
+            self.pipe.set_adapters([lora_id], adapter_weights=[scale])
+        except Exception as e:
+            print(f"LoRA chunk scale warn: {e}")
+
+    def _target_dimensions(self, orig_img, payload):
+        if orig_img.width >= orig_img.height:
+            return 832, 480
+        return 480, 832
+
     def _rife_midframe(self, frame_a, frame_b):
         import torch
         import torch.nn.functional as F
@@ -1115,10 +1133,7 @@ class VideoEngine:
 
         orig_img = self._decode_payload_image(init_images[0])
 
-        if orig_img.width >= orig_img.height:
-            target_w, target_h = 832, 480
-        else:
-            target_w, target_h = 480, 832
+        target_w, target_h = self._target_dimensions(orig_img, payload)
 
         img = orig_img.resize((target_w, target_h), Image.LANCZOS)
 
@@ -1261,13 +1276,9 @@ class VideoEngine:
                                     else min(lora_scale, 0.65)
                                 )
                             )
-                        try:
-                            self.pipe.set_adapters(
-                                [chosen_lora],
-                                adapter_weights=[chunk_lora_scale],
-                            )
-                        except Exception as e:
-                            print(f"LoRA chunk scale warn: {e}")
+                        self._set_chain_lora_scale(
+                            chosen_lora, chunk_lora_scale
+                        )
                 def _step_cb(
                     pipe, step_index, timestep, callback_kwargs,
                     _ci=chunk_idx,
@@ -1353,6 +1364,183 @@ class VideoEngine:
         os.remove(tmp_path)
         torch.cuda.empty_cache()
         return video_b64
+
+
+# =====================================================================
+# MOTOR 3: WAN 2.2 I2V A14B MoE (FP8 + LIGHTNING 4P + LORAS EN LOW-NOISE)
+# =====================================================================
+WAN22_REPO = "Wan-AI/Wan2.2-I2V-A14B-Diffusers"
+WAN22_LIGHTNING_REPO = "lightx2v/Wan2.2-Lightning"
+WAN22_LIGHTNING_SUB = "Wan2.2-I2V-A14B-4steps-lora-rank64-Seko-V1"
+
+
+def download_wan22_to_volume():
+    """Precarga CPU del snapshot + lightning al volumen (evita GPU ociosa)."""
+    from huggingface_hub import hf_hub_download, snapshot_download
+
+    wan_cache = f"{VOLUME_PATH}/wan22_a14b"
+    os.makedirs(wan_cache, exist_ok=True)
+    marker = f"{wan_cache}/.ready"
+    if not os.path.exists(marker):
+        snapshot_download(repo_id=WAN22_REPO, local_dir=wan_cache)
+        with open(marker, "w") as f:
+            f.write("ok")
+    lightning_dir = f"{VOLUME_PATH}/wan22_lightning"
+    os.makedirs(lightning_dir, exist_ok=True)
+    for fname in ("high_noise_model.safetensors", "low_noise_model.safetensors"):
+        target = f"{lightning_dir}/{WAN22_LIGHTNING_SUB}/{fname}"
+        if not os.path.exists(target):
+            hf_hub_download(
+                repo_id=WAN22_LIGHTNING_REPO,
+                filename=f"{WAN22_LIGHTNING_SUB}/{fname}",
+                local_dir=lightning_dir,
+            )
+    vol.commit()
+    return "ok"
+
+
+@app.function(volumes={VOLUME_PATH: vol}, timeout=7200, cpu=2.0)
+def preload_wan22():
+    """Precargar con `modal run backend/modal_app.py::preload_wan22`."""
+    return download_wan22_to_volume()
+
+
+@app.cls(
+    gpu="A100-80GB",
+    volumes={VOLUME_PATH: vol},
+    scaledown_window=60,
+    timeout=900,
+    retries=1,
+)
+class VideoEngine22(VideoEngine):
+    @modal.enter()
+    def setup(self):
+        import torch
+        from diffusers import (
+            AutoencoderKLWan,
+            TorchAoConfig,
+            WanImageToVideoPipeline,
+            WanTransformer3DModel,
+        )
+        from transformers import CLIPVisionModelWithProjection
+
+        try:
+            _job_progress_dict().put(
+                "video22_engine_boot",
+                {"state": "loading", "t": time.time()},
+            )
+        except Exception:
+            pass
+
+        download_wan22_to_volume()
+        wan_cache = f"{VOLUME_PATH}/wan22_a14b"
+        lightning_dir = f"{VOLUME_PATH}/wan22_lightning"
+        self.lora_dir = f"{VOLUME_PATH}/wan_loras"
+        os.makedirs(self.lora_dir, exist_ok=True)
+        self._scan_loras()
+        self._setup_rife()
+
+        quant = TorchAoConfig("float8_weight_only")
+        transformer = WanTransformer3DModel.from_pretrained(
+            wan_cache,
+            subfolder="transformer",
+            quantization_config=quant,
+            torch_dtype=torch.bfloat16,
+            local_files_only=True,
+        )
+        transformer_2 = WanTransformer3DModel.from_pretrained(
+            wan_cache,
+            subfolder="transformer_2",
+            quantization_config=quant,
+            torch_dtype=torch.bfloat16,
+            local_files_only=True,
+        )
+        vae = AutoencoderKLWan.from_pretrained(
+            wan_cache,
+            subfolder="vae",
+            torch_dtype=torch.float32,
+            local_files_only=True,
+        )
+        image_encoder = CLIPVisionModelWithProjection.from_pretrained(
+            wan_cache,
+            subfolder="image_encoder",
+            torch_dtype=torch.float32,
+            local_files_only=True,
+        )
+        self.pipe = WanImageToVideoPipeline.from_pretrained(
+            wan_cache,
+            transformer=transformer,
+            transformer_2=transformer_2,
+            vae=vae,
+            image_encoder=image_encoder,
+            torch_dtype=torch.bfloat16,
+            local_files_only=True,
+        )
+        self.pipe.boundary_ratio = 0.9
+        self.pipe.vae.enable_tiling()
+        self.pipe.to("cuda")
+
+        # Lightning 4-step siempre activo: high al transformer,
+        # low al transformer_2. Es la aceleracion, no un LoRA opcional.
+        ltn_dir = f"{lightning_dir}/{WAN22_LIGHTNING_SUB}"
+        self.pipe.load_lora_weights(
+            f"{ltn_dir}/high_noise_model.safetensors",
+            adapter_name="ltn_high",
+        )
+        self.pipe.load_lora_weights(
+            f"{ltn_dir}/low_noise_model.safetensors",
+            adapter_name="ltn_low",
+            load_into_transformer_2=True,
+        )
+        self.pipe.set_adapters(
+            ["ltn_high", "ltn_low"], adapter_weights=[1.0, 1.0]
+        )
+        self.current_loaded_lora = None
+        print("Wan 2.2 A14B fp8 + lightning listo")
+
+    def _activate_lora(self, lora_id, scale):
+        # Lightning nunca se descarga; el LoRA NSFW (Wan 2.1) va solo al
+        # experto low-noise, que es el compatible segun la comunidad.
+        if self.current_loaded_lora and self.current_loaded_lora != lora_id:
+            try:
+                self.pipe.delete_adapters(self.current_loaded_lora)
+            except Exception as e:
+                print("delete adapter warn:", e)
+            self.current_loaded_lora = None
+        if lora_id and self.current_loaded_lora != lora_id:
+            lpath = self._ensure_lora_path(lora_id)
+            if lpath and os.path.exists(lpath):
+                try:
+                    self.pipe.load_lora_weights(
+                        lpath,
+                        adapter_name=lora_id,
+                        load_into_transformer_2=True,
+                    )
+                    self.current_loaded_lora = lora_id
+                except Exception as e:
+                    print(f"wan22 lora warn: {e}")
+                    self.current_loaded_lora = None
+        self._set_chain_lora_scale(
+            lora_id if self.current_loaded_lora == lora_id else None,
+            scale,
+        )
+
+    def _set_chain_lora_scale(self, lora_id, scale):
+        names = ["ltn_high", "ltn_low"]
+        weights = [1.0, 1.0]
+        if lora_id and self.current_loaded_lora == lora_id:
+            names.append(lora_id)
+            weights.append(scale)
+        try:
+            self.pipe.set_adapters(names, adapter_weights=weights)
+        except Exception as e:
+            print(f"wan22 adapters warn: {e}")
+
+    def _target_dimensions(self, orig_img, payload):
+        hd = bool(payload.get("hd"))
+        if orig_img.width >= orig_img.height:
+            return (1280, 720) if hd else (832, 480)
+        return (720, 1280) if hd else (480, 832)
 
 
 # =====================================================================
@@ -1456,7 +1644,9 @@ def api():
                         "status": "processing",
                         "deduplicated": True,
                     }
-            call = await VideoEngine().generate_video.spawn.aio(payload)
+            engine = str(payload.get("engine") or "wan21")
+            engine_cls = VideoEngine22 if engine == "wan22" else VideoEngine
+            call = await engine_cls().generate_video.spawn.aio(payload)
             if client_job_id and progress_d is not None:
                 try:
                     await progress_d.put.aio(
@@ -1479,7 +1669,7 @@ def api():
             raise HTTPException(status_code=500, detail=str(e))
 
     @web.get("/sdapi/v1/video/warm")
-    async def video_warm():
+    async def video_warm(engine: str = "wan21"):
         """
         Ping de calentamiento del VideoEngine.
         - Si una llamada warmup sigue en cola, no se duplica (evita que
@@ -1490,7 +1680,7 @@ def api():
         d = None
         try:
             d = _job_progress_dict()
-            cid = await d.get.aio("_video_warm_call")
+            cid = await d.get.aio(f"_video_warm_call_{engine}")
         except Exception:
             cid = None
 
@@ -1503,14 +1693,15 @@ def api():
             except Exception:
                 try:
                     if d is not None:
-                        await d.pop.aio("_video_warm_call")
+                        await d.pop.aio(f"_video_warm_call_{engine}")
                 except Exception:
                     pass
 
-        call = await VideoEngine().warmup.spawn.aio()
+        warm_cls = VideoEngine22 if engine == "wan22" else VideoEngine
+        call = await warm_cls().warmup.spawn.aio()
         try:
             if d is not None:
-                await d.put.aio("_video_warm_call", call.object_id)
+                await d.put.aio(f"_video_warm_call_{engine}", call.object_id)
         except Exception:
             pass
         try:

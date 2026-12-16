@@ -36,7 +36,7 @@
                     <div class="flex items-center gap-2">
                         <h1 class="text-base font-bold tracking-tight text-white">Studio AI</h1>
                         <span class="hidden md:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-300 border border-pink-500/30">
-                            v3.5
+                            v4.0
                         </span>
                     </div>
                 </div>
@@ -123,11 +123,11 @@
                 </div>
 
                 <!-- Asistente de Prompt para Video (Wan 2.1) -->
-                <div id="promptAssistantBox" class="hidden bg-fuchsia-950/20 border border-fuchsia-800/40 rounded-xl p-3 space-y-2.5">
-                    <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-                        <label class="text-[11px] font-semibold text-fuchsia-300">🪄 Asistente de Prompt NSFW</label>
+                <details id="promptAssistantBox" class="hidden bg-fuchsia-950/20 border border-fuchsia-800/40 rounded-xl p-3 space-y-2.5">
+                    <summary class="cursor-pointer select-none flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                        <label class="text-[11px] font-semibold text-fuchsia-300 pointer-events-none">🪄 Asistente de Prompt NSFW</label>
                         <span class="text-[9px] text-fuchsia-500">Elige en español → genera el prompt en inglés</span>
-                    </div>
+                    </summary>
 
                     <div id="customLoraRow" class="hidden">
                         <label class="text-[10px] font-semibold text-slate-400 block mb-1">LoRA a usar (solo preset Personalizado):</label>
@@ -202,7 +202,7 @@
                             class="w-full py-2 rounded-xl bg-fuchsia-600 hover:bg-fuchsia-500 text-white text-xs font-bold transition">
                         ✨ Componer prompt con estas opciones
                     </button>
-                </div>
+                </details>
 
                 <!-- Selector de Duración de Video (Solo visible cuando está en modo Video Wan 2.1) -->
                 <div id="videoDurationBox" class="hidden bg-purple-950/20 border border-purple-800/40 rounded-xl p-3">
@@ -224,6 +224,16 @@
                         <button type="button" onclick="setVideoDuration(20)" id="dur-20" class="py-2 px-2.5 rounded-xl border border-slate-800 bg-slate-950 text-center transition hover:border-slate-700">
                             <div class="text-xs font-bold text-slate-200">20 Segundos</div>
                             <div class="text-[10px] text-slate-500">Extendida (Bucle)</div>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 mt-1.5">
+                        <button type="button" onclick="setVideoHd(false)" id="hd-off" class="py-1.5 px-2.5 rounded-xl border border-cyan-500/70 bg-cyan-950/40 text-center transition">
+                            <div class="text-[11px] font-bold text-cyan-200">480p Estándar</div>
+                            <div class="text-[9px] text-cyan-400">Económico</div>
+                        </button>
+                        <button type="button" onclick="setVideoHd(true)" id="hd-on" class="py-1.5 px-2.5 rounded-xl border border-slate-800 bg-slate-950 text-center transition hover:border-slate-700">
+                            <div class="text-[11px] font-bold text-slate-200">720p HD</div>
+                            <div class="text-[9px] text-amber-400">~2-3x costo</div>
                         </button>
                     </div>
                 </div>

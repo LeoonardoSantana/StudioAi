@@ -281,6 +281,7 @@
             imgHeight,
             isVideo,
             videoDurationSeconds,
+            hd,
             chain,
             bodyOnly,
             seed,
@@ -324,6 +325,9 @@
         if (isVideo) {
             payload.is_video = true;
             payload.video_duration_seconds = videoDurationSeconds;
+            if (hd) {
+                payload.hd = true;
+            }
             if (chain) {
                 payload.chain = chain;
             }
