@@ -295,7 +295,7 @@ engine_image = (
         "torch==2.6.0",
         "torchvision==0.21.0",
         "diffusers>=0.38.0,<0.39.0",
-        "transformers>=4.51.0",
+        "transformers>=4.51.0,<5",
         "accelerate>=1.4.0",
         "peft>=0.15.0",
         "torchao>=0.8.0,<0.10.0",
@@ -306,7 +306,7 @@ engine_image = (
         "imageio-ffmpeg==0.6.0",
         "ftfy==6.3.1",
         "omegaconf==2.3.0",
-        "huggingface_hub[hf_xet]>=0.29.0",
+        "huggingface_hub[hf_xet]>=0.29.0,<1",
         "opencv-python-headless==4.11.0.86",
         "ultralytics==8.3.75",
     )
@@ -1425,12 +1425,9 @@ class VideoEngine22(VideoCore):
         import torch
         from diffusers import (
             AutoencoderKLWan,
-            TorchAoConfig,
             WanImageToVideoPipeline,
             WanTransformer3DModel,
         )
-        from transformers import CLIPVisionModelWithProjection
-
         try:
             _job_progress_dict().put(
                 "video22_engine_boot",
@@ -1447,39 +1444,41 @@ class VideoEngine22(VideoCore):
         self._scan_loras()
         self._setup_rife()
 
-        quant = TorchAoConfig("float8_weight_only")
         transformer = WanTransformer3DModel.from_pretrained(
             wan_cache,
             subfolder="transformer",
-            quantization_config=quant,
             torch_dtype=torch.bfloat16,
             local_files_only=True,
         )
         transformer_2 = WanTransformer3DModel.from_pretrained(
             wan_cache,
             subfolder="transformer_2",
-            quantization_config=quant,
             torch_dtype=torch.bfloat16,
             local_files_only=True,
         )
+        # fp8 weight-only: ~28GB los dos expertos vs ~56GB en bf16.
+        # Fallback a bf16 si torchao falla (entra justo pero cabe en 80GB).
+        try:
+            from torchao.quantization import float8_weight_only, quantize_
+
+            quantize_(transformer, float8_weight_only())
+            quantize_(transformer_2, float8_weight_only())
+            print("expertos cuantizados fp8 weight-only")
+        except Exception as e:
+            print("fp8 no disponible, expertos en bf16:", e)
         vae = AutoencoderKLWan.from_pretrained(
             wan_cache,
             subfolder="vae",
             torch_dtype=torch.float32,
             local_files_only=True,
         )
-        image_encoder = CLIPVisionModelWithProjection.from_pretrained(
-            wan_cache,
-            subfolder="image_encoder",
-            torch_dtype=torch.float32,
-            local_files_only=True,
-        )
+        # Wan 2.2 elimino el CLIP image encoder de 2.1: el condicionamiento
+        # I2V es solo por VAE. No cargar image_encoder (el repo no lo trae).
         self.pipe = WanImageToVideoPipeline.from_pretrained(
             wan_cache,
             transformer=transformer,
             transformer_2=transformer_2,
             vae=vae,
-            image_encoder=image_encoder,
             torch_dtype=torch.bfloat16,
             local_files_only=True,
         )
