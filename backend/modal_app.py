@@ -282,7 +282,7 @@ MIN_GENERATION_CREDIT_USD = float(
 
 
 def download_video_deps():
-    """Cachea el modelo de pose que usa VideoEngine (YOLOv8)."""
+    """Cachea el modelo de pose YOLOv8 (YOLOv8)."""
     from ultralytics import YOLO
 
     YOLO("/root/models/yolov8n-pose.pt")
@@ -325,9 +325,18 @@ app = modal.App(
 
 
 # =====================================================================
-# MOTOR 2: WAN 2.1 I2V (MAGESPACE BF16 + ESCALADO 0-255 ANTI-VIDEO NEGRO)
+# LOGICA DE GENERACION COMPARTIDA (CORE)
 # =====================================================================
 class VideoCore:
+    def _setup_pose(self):
+        try:
+            from ultralytics import YOLO
+
+            self.pose_model = YOLO("/root/models/yolov8n-pose.pt")
+        except Exception as e:
+            print(f"Video pose model warn: {e}")
+            self.pose_model = None
+
     def _scan_loras(self):
         self.lora_paths = {}
         for lora_id in CIVITAI_WAN_LORAS:
@@ -1109,7 +1118,7 @@ class VideoCore:
                 nf = 1 + 4 * max(1, int(round((nf - 1) / 4)))
                 chunk_frames.append(nf)
                 produced += nf if produced == 0 else nf - 1
-        video_steps = max(4, min(10, int(payload.get("steps") or 6)))
+        video_steps = max(4, min(10, int(payload.get("steps") or 4)))
         video_cfg = max(
             1.0, min(4.0, float(payload.get("cfg_scale") or 1.0))
         )
@@ -1275,106 +1284,8 @@ class VideoCore:
         return video_b64
 
 
-@app.cls(
-    gpu="A100-80GB",
-    volumes={VOLUME_PATH: vol},
-    scaledown_window=60,
-    timeout=900,
-    retries=1,
-)
-class VideoEngine(VideoCore):
-    @modal.enter()
-    def setup(self):
-        import urllib.request
-        import torch
-        from diffusers import (
-            AutoencoderKLWan,
-            UniPCMultistepScheduler,
-            WanImageToVideoPipeline,
-        )
-        from huggingface_hub import snapshot_download
-        from transformers import CLIPVisionModelWithProjection
-
-        try:
-            _job_progress_dict().put(
-                "video_engine_boot",
-                {"state": "loading", "t": time.time()},
-            )
-        except Exception:
-            pass
-
-        wan_cache = f"{VOLUME_PATH}/wan21_magespace_bf16"
-        lora_dir = f"{VOLUME_PATH}/wan_loras"
-        os.makedirs(wan_cache, exist_ok=True)
-        os.makedirs(lora_dir, exist_ok=True)
-
-        marker = f"{wan_cache}/.ready"
-        if not os.path.exists(marker):
-            snapshot_download(
-                repo_id=WAN_LIGHTNING_BF16_REPO,
-                local_dir=wan_cache,
-            )
-            with open(marker, "w") as f:
-                f.write("ok")
-            vol.commit()
-
-        self.lora_dir = lora_dir
-        self._scan_loras()
-        self._setup_rife()
-
-        image_encoder = CLIPVisionModelWithProjection.from_pretrained(
-            wan_cache,
-            subfolder="image_encoder",
-            torch_dtype=torch.float32,
-            local_files_only=True,
-        )
-        vae = AutoencoderKLWan.from_pretrained(
-            wan_cache,
-            subfolder="vae",
-            torch_dtype=torch.float32,
-            local_files_only=True,
-        )
-        self.pipe = WanImageToVideoPipeline.from_pretrained(
-            wan_cache,
-            vae=vae,
-            image_encoder=image_encoder,
-            torch_dtype=torch.bfloat16,
-            local_files_only=True,
-        )
-        self.pipe.scheduler = UniPCMultistepScheduler.from_config(
-            self.pipe.scheduler.config,
-            flow_shift=8.0,
-        )
-        self.pipe.vae.enable_tiling()
-        self.pipe.to("cuda")
-
-        self.current_loaded_lora = None
-        try:
-            from ultralytics import YOLO
-
-            self.pose_model = YOLO("/root/models/yolov8n-pose.pt")
-        except Exception as e:
-            print(f"Video pose model warn: {e}")
-            self.pose_model = None
-
-        try:
-            _job_progress_dict().put(
-                "video_engine_boot",
-                {"state": "ready", "t": time.time()},
-            )
-        except Exception:
-            pass
-
-    @modal.method()
-    def warmup(self):
-        return super().warmup()
-
-    @modal.method()
-    def generate_video(self, payload: dict) -> str:
-        return super().generate_video(payload)
-
 # =====================================================================
-# MOTOR 3: WAN 2.2 I2V A14B MoE (FP8 + LIGHTNING 4P + LORAS EN LOW-NOISE)
+# MOTOR: WAN 2.2 I2V A14B MoE (FP8 + LIGHTNING 4P + LORAS EN LOW-NOISE)
 # =====================================================================
 WAN22_REPO = "Wan-AI/Wan2.2-I2V-A14B-Diffusers"
 WAN22_LIGHTNING_REPO = "lightx2v/Wan2.2-Lightning"
@@ -1430,7 +1341,7 @@ class VideoEngine22(VideoCore):
         )
         try:
             _job_progress_dict().put(
-                "video22_engine_boot",
+                "video_engine_boot",
                 {"state": "loading", "t": time.time()},
             )
         except Exception:
@@ -1502,6 +1413,7 @@ class VideoEngine22(VideoCore):
             ["ltn_high", "ltn_low"], adapter_weights=[1.0, 1.0]
         )
         self.current_loaded_lora = None
+        self._setup_pose()
         print("Wan 2.2 A14B fp8 + lightning listo")
 
     def _activate_lora(self, lora_id, scale):
@@ -1658,9 +1570,7 @@ def api():
                         "status": "processing",
                         "deduplicated": True,
                     }
-            engine = str(payload.get("engine") or "wan21")
-            engine_cls = VideoEngine22 if engine == "wan22" else VideoEngine
-            call = await engine_cls().generate_video.spawn.aio(payload)
+            call = await VideoEngine22().generate_video.spawn.aio(payload)
             if client_job_id and progress_d is not None:
                 try:
                     await progress_d.put.aio(
@@ -1683,9 +1593,9 @@ def api():
             raise HTTPException(status_code=500, detail=str(e))
 
     @web.get("/sdapi/v1/video/warm")
-    async def video_warm(engine: str = "wan21"):
+    async def video_warm():
         """
-        Ping de calentamiento del VideoEngine.
+        Ping de calentamiento del motor de video.
         - Si una llamada warmup sigue en cola, no se duplica (evita que
           Modal escale varios contenedores A100).
         - Si ya terminó, se lanza una nueva para comprobar que el
@@ -1694,7 +1604,7 @@ def api():
         d = None
         try:
             d = _job_progress_dict()
-            cid = await d.get.aio(f"_video_warm_call_{engine}")
+            cid = await d.get.aio("_video_warm_call")
         except Exception:
             cid = None
 
@@ -1707,15 +1617,14 @@ def api():
             except Exception:
                 try:
                     if d is not None:
-                        await d.pop.aio(f"_video_warm_call_{engine}")
+                        await d.pop.aio("_video_warm_call")
                 except Exception:
                     pass
 
-        warm_cls = VideoEngine22 if engine == "wan22" else VideoEngine
-        call = await warm_cls().warmup.spawn.aio()
+        call = await VideoEngine22().warmup.spawn.aio()
         try:
             if d is not None:
-                await d.put.aio(f"_video_warm_call_{engine}", call.object_id)
+                await d.put.aio("_video_warm_call", call.object_id)
         except Exception:
             pass
         try:
@@ -1779,7 +1688,7 @@ def api():
         try:
             await require_generation_credit()
             payload = await req.json()
-            b64_mp4 = await VideoEngine().generate_video.remote.aio(payload)
+            b64_mp4 = await VideoEngine22().generate_video.remote.aio(payload)
             return {"video": b64_mp4, "media_type": "video/mp4"}
         except HTTPException:
             raise
