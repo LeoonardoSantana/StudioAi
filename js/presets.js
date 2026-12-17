@@ -405,31 +405,70 @@
             bodyOnly: true, loraScale: 1.0,
         },
         {
-            id: 'vid22-cumshot', loraId: 'nsfw22_cumshot',
-            name: 'Final: Cumshot +18', badge: 'LoRA 2.2: Cumshot',
-            beforeDesc: 'Foto desnuda en pose sexual',
-            afterDesc: 'Final explícito con corrida realista sobre su cuerpo (cámara fija)',
-            prompt: 'The woman receives a cumshot, realistic semen landing on her body and chest, explicit uncensored finish, her expression of intense pleasure, highly detailed realistic anatomy and fluids, natural body motion, she keeps her exact original face and identity, soft natural lighting, detailed skin texture, photorealistic, static camera, no camera movement',
+            id: 'vid22-cumshot',
+            loraId: null,
+            name: 'Final: Cumshot (Cadena 10s) +18', badge: 'Cadena 2.2: Cumshot x2',
+            beforeDesc: 'Foto con ropa o desnuda, medio cuerpo ideal',
+            afterDesc: 'La escena se vuelve sexual y termina en corrida realista sobre su cuerpo — 10s fluidos',
+            prompt: 'sexual buildup then cumshot finish',
+            chain: [
+                {
+                    loraId: 'nsfw22_cumshot',
+                    loraScale: 1.0,
+                    prompt: 'The woman pulls down her clothes revealing her nude body, then takes an erect penis in her hand and strokes it close to her chest, explicit uncensored, highly detailed realistic anatomy, building arousal on her face, she keeps her exact original face and identity, soft natural lighting, detailed skin texture, photorealistic, static camera, no camera movement'
+                },
+                {
+                    loraId: 'nsfw22_cumshot',
+                    loraScale: 1.0,
+                    prompt: 'The stroking accelerates and the man ejaculates, realistic semen landing on her chest and body, explicit uncensored cumshot finish, her expression of intense pleasure, highly detailed realistic anatomy and fluids, she keeps her exact original face and identity, soft natural lighting, detailed skin texture, photorealistic, static camera, no camera movement'
+                }
+            ],
             themeColor: '#f43f5e', motionStyle: 'breathing',
-            bodyOnly: true, loraScale: 1.0,
+            bodyOnly: true,
         },
         {
-            id: 'vid22-missionary', loraId: 'nsfw22_missionary',
-            name: 'Sexo Misionero +18', badge: 'LoRA 2.2: Missionary',
-            beforeDesc: 'Foto desnuda acostada o reclinada',
-            afterDesc: 'Penetración en misionero con movimiento rítmico realista (cámara fija)',
-            prompt: 'The woman has vaginal sex in missionary position with a man, rhythmic thrusting penetration, realistic explicit uncensored anatomy, natural breast motion with each thrust, her expression of intense pleasure, detailed skin texture, she keeps her exact original face and identity, soft natural lighting, photorealistic, static camera, no camera movement',
+            id: 'vid22-missionary',
+            loraId: null,
+            name: 'Sexo Misionero (Cadena 10s) +18', badge: 'Cadena 2.2: Missionary x2',
+            beforeDesc: 'Mejor si ya está acostada o reclinada',
+            afterDesc: 'Se recuesta desnuda y el misionero comienza y continúa con ritmo — 10s fluidos',
+            prompt: 'lies down nude then missionary sex',
+            chain: [
+                {
+                    loraId: 'nsfw22_missionary',
+                    loraScale: 1.0,
+                    prompt: 'The woman pulls down her clothes revealing her nude body and reclines back with her legs open, explicit uncensored, highly detailed realistic anatomy, inviting sexual pose, natural sensual motion, she keeps her exact original face and identity, soft natural lighting, detailed skin texture, photorealistic, static camera, no camera movement'
+                },
+                {
+                    loraId: 'nsfw22_missionary',
+                    loraScale: 1.0,
+                    prompt: 'The woman has vaginal sex in missionary position with a man on top of her, rhythmic thrusting penetration, realistic explicit uncensored anatomy, natural breast motion with each thrust, her expression of intense pleasure, she keeps her exact original face and identity, soft natural lighting, detailed skin texture, photorealistic, static camera, no camera movement'
+                }
+            ],
             themeColor: '#f43f5e', motionStyle: 'breathing',
-            bodyOnly: true, loraScale: 1.0,
+            bodyOnly: true,
         },
         {
-            id: 'vid22-pov', loraId: 'nsfw22_pov',
-            name: 'Penetración POV +18', badge: 'LoRA 2.2: POV Insertion',
-            beforeDesc: 'Foto desnuda frontal o vista desde arriba',
-            afterDesc: 'Penetración en primera persona con detalle explícito (cámara fija)',
-            prompt: 'POV first person view of vaginal penetration with the woman, explicit insertion, rhythmic thrusting motion, highly detailed realistic anatomy, uncensored, her body reacting naturally with each thrust, expression of pleasure, she keeps her exact original face and identity, soft natural lighting, detailed skin texture, photorealistic, static camera, no camera movement',
+            id: 'vid22-pov',
+            loraId: null,
+            name: 'Penetración POV (Cadena 10s) +18', badge: 'Cadena 2.2: POV x2',
+            beforeDesc: 'Mejor foto frontal desnuda o semi-desnuda',
+            afterDesc: 'Se desnuda abriendo las piernas y la penetración en primera persona comienza — 10s fluidos',
+            prompt: 'undresses spreading legs then POV penetration',
+            chain: [
+                {
+                    loraId: 'nsfw22_pov',
+                    loraScale: 1.0,
+                    prompt: 'The woman pulls down her clothes revealing her completely nude body and opens her legs toward the camera, explicit uncensored, highly detailed realistic anatomy of her vulva, inviting sexual pose, she keeps her exact original face and identity, soft natural lighting, detailed skin texture, photorealistic, static camera, no camera movement'
+                },
+                {
+                    loraId: 'nsfw22_pov',
+                    loraScale: 1.0,
+                    prompt: 'POV first person view of vaginal penetration with the woman, explicit insertion, rhythmic thrusting motion, highly detailed realistic anatomy, uncensored, her body reacting naturally with each thrust, expression of pleasure, she keeps her exact original face and identity, soft natural lighting, detailed skin texture, photorealistic, static camera, no camera movement'
+                }
+            ],
             themeColor: '#f43f5e', motionStyle: 'breathing',
-            bodyOnly: true, loraScale: 1.0,
+            bodyOnly: true,
         },
         {
             id: 'vid22-pulldown', loraId: 'nsfw22_pulldown',
@@ -520,18 +559,18 @@
             inputType: 'native22'
         },
         'vid22-cumshot': {
-            desc: 'Final explícito con corrida realista sobre el cuerpo.',
-            tips: 'Foto desnuda en pose sexual; funciona mejor como continuación de otra escena.',
+            desc: 'Cadena 10s: primero la escena se vuelve sexual (ella desnuda estimulando) y luego la corrida.',
+            tips: 'Medio cuerpo da mejor resultado. La aparición del pene es la parte difícil — si no aparece bien, reintenta con otra seed.',
             inputType: 'native22'
         },
         'vid22-missionary': {
-            desc: 'Penetración en posición misionero con movimiento rítmico.',
-            tips: 'Foto desnuda acostada o reclinada, cuerpo visible.',
+            desc: 'Cadena 10s: se recuesta desnuda y el misionero comienza con ritmo.',
+            tips: 'IMPORTANTE: funciona mucho mejor si la foto ya la muestra acostada o reclinada — desde una foto de pie la transformación es muy forzada. Reintenta seeds.',
             inputType: 'native22'
         },
         'vid22-pov': {
-            desc: 'Penetración en primera persona con detalle explícito.',
-            tips: 'Foto desnuda frontal o vista desde arriba.',
+            desc: 'Cadena 10s: se desnuda abriendo las piernas y la penetración POV comienza.',
+            tips: 'Mejor con foto frontal donde el cuerpo esté completo. La anatomía POV es exigente — reintenta seeds si sale deforme.',
             inputType: 'native22'
         },
         'vid22-breasts': {
