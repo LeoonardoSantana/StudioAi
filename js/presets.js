@@ -441,6 +441,28 @@
             bodyOnly: true, loraScale: 1.0,
         },
         {
+            id: 'vid22-chain-strip-explicit',
+            loraId: null,
+            name: 'Desnudo → Explícito (Cadena 10s)', badge: 'Cadena 2.2: PullDown + General',
+            beforeDesc: 'Foto con cualquier ropa',
+            afterDesc: 'Se desnuda por completo y la escena se vuelve sexual explícita — video único fluido de 10s',
+            prompt: 'pulls down all clothes then explicit nude scene',
+            chain: [
+                {
+                    loraId: 'nsfw22_pulldown',
+                    loraScale: 1.0,
+                    prompt: 'The woman pulls down all her clothes, sliding her top and bottom down her body, the fabric moving downward away from her face, revealing her completely nude body, explicit uncensored, highly detailed realistic anatomy, she ends standing still fully nude in a pose very close to her original position, her face stays identical and untouched keeping her exact original expression, soft natural lighting, detailed skin texture, photorealistic, static camera, no camera movement'
+                },
+                {
+                    loraId: 'nsfw22_general',
+                    loraScale: 1.0,
+                    prompt: 'nsfwsks. Now completely nude, the woman engages in explicit sexual behavior, moving her body sensually and touching herself with growing pleasure, explicit uncensored content, highly detailed realistic anatomy, natural body motion with realistic soft-body physics, she keeps her exact original face and identity, soft natural lighting, detailed skin texture, photorealistic, static camera, no camera movement. nsfwsks'
+                }
+            ],
+            themeColor: '#f43f5e', motionStyle: 'turn',
+            bodyOnly: true,
+        },
+        {
             id: 'vid22-breasts', loraId: 'nsfw22_breasts',
             name: 'Pechos Perfectos +18', badge: 'LoRA 2.2: Big Perky Breasts',
             beforeDesc: 'Foto en top, lencería o desnuda',
@@ -485,6 +507,11 @@
         'vid22-pulldown': {
             desc: 'Desnudo completo con LoRA nativo de Wan 2.2 — la evolución del clásico pull-down.',
             tips: 'Foto con ropa de una pieza o conjunto; medio cuerpo o cuerpo completo.',
+            inputType: 'native22'
+        },
+        'vid22-chain-strip-explicit': {
+            desc: 'La cadena definitiva: desnudo nativo completo y después escena sexual explícita — 10 segundos fijos.',
+            tips: 'Foto con ropa, medio cuerpo o cuerpo completo. Si la segunda mitad varía mucho, reintenta con otra seed.',
             inputType: 'native22'
         },
         'vid22-general': {
