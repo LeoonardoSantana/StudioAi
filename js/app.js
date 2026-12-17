@@ -475,12 +475,13 @@
         );
 
         const VIDEO_GROUPS = [
+            ['native22', '🚀 NUEVO — NATIVOS WAN 2.2 (máxima calidad, necesitan foto explícita)'],
             ['undress', '🔓 ACEPTA ROPA — el video genera el desnudo'],
             ['nude', '🔥 NECESITA FOTO DESNUDA — solo anima lo que ya se ve en la imagen'],
             ['any', '✨ FUNCIONA CON CUALQUIER FOTO']
         ];
         if (state.currentFilter === 'video') {
-            const order = { undress: 0, nude: 1, any: 2 };
+            const order = { native22: 0, undress: 1, nude: 2, any: 3 };
             filtered.sort(
                 (a, b) =>
                     (order[a.inputType] !== undefined

@@ -36,7 +36,7 @@
             badge: 'LoRA: str1p v1',
             beforeDesc: 'Foto en top, bikini o lencería',
             afterDesc: 'Baja la prenda por los hombros mostrando el pecho sin cubrir su rostro (cámara fija)',
-            prompt: 'str1p. The woman starts fully clothed, looks at the camera, slides her top down past her shoulders and chest instead of pulling it over her head, the fabric moving away from her face and never covering it, revealing her bare breasts. She finishes topless, keeping her exact original facial expression throughout. She stays turned toward the camera the whole time, keeping the same body orientation as the original photo, and ends in a pose very close to her original position. Sexy video, uncensored, static camera, no camera movement. str1p',
+            prompt: 'str1p. The woman starts fully clothed, looks at the camera, slides her top down past her shoulders and chest instead of pulling it over her head, the fabric moving away from her face and never covering it, revealing her bare breasts. She finishes topless, keeping her exact original facial expression throughout. She stays turned toward the camera the whole time, keeping the same body orientation as the original photo, and ends in a pose very close to her original position. Sexy video, uncensored, static camera, no camera movement. str1p Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             negativePrompt: WAN_NEGATIVE_PROMPT,
             steps: 4,
             cfg: 1.0,
@@ -55,7 +55,7 @@
             badge: 'LoRA: TittyDrop I2V',
             beforeDesc: 'Foto con blusa o sostén',
             afterDesc: 'Baja su top hasta la cintura dejando el pecho totalmente descubierto (cámara fija)',
-            prompt: 'tittydrop. The woman slides the straps of her top off her shoulders and pulls the top down past her chest, letting her bare breasts drop out naturally with realistic bounce and physics, then keeps pulling the top down to her waist, ending completely topless with her breasts fully bare and no fabric covering her chest. She keeps her exact original facial expression throughout, stays turned toward the camera the whole time and ends in a pose very close to her original position. Static camera, no zoom, realistic skin texture, uncensored. tittydrop',
+            prompt: 'tittydrop. The woman slides the straps of her top off her shoulders and pulls the top down past her chest, letting her bare breasts drop out naturally with realistic bounce and physics, then keeps pulling the top down to her waist, ending completely topless with her breasts fully bare and no fabric covering her chest. She keeps her exact original facial expression throughout, stays turned toward the camera the whole time and ends in a pose very close to her original position. Static camera, no zoom, realistic skin texture, uncensored. tittydrop Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             negativePrompt: WAN_NEGATIVE_PROMPT,
             steps: 4,
             cfg: 1.0,
@@ -74,7 +74,7 @@
             badge: 'LoRA: Action Bounce',
             beforeDesc: 'Foto desnuda o en lencería',
             afterDesc: 'Movimiento rítmico del cuerpo y rebote natural de pecho sin mover cámara',
-            prompt: 'bounce. A nude woman moves naturally and relaxed, gently shifting her hips with subtle realistic soft-body physics, keeping her exact original facial expression, static camera, locked tripod shot, realistic skin detail, uncensored. bounce',
+            prompt: 'bounce. A nude woman moves naturally and relaxed, gently shifting her hips with subtle realistic soft-body physics, keeping her exact original facial expression, static camera, locked tripod shot, realistic skin detail, uncensored. bounce Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             negativePrompt: WAN_NEGATIVE_PROMPT,
             steps: 4,
             cfg: 1.0,
@@ -93,7 +93,7 @@
             badge: 'LoRA: Fondling I2V',
             beforeDesc: 'Foto en topless o lencería',
             afterDesc: 'Acaricia y sostiene su pecho con expresión sensual manteniendo cámara fija',
-            prompt: 'boob_grab. A pretty woman stays turned toward the camera throughout, keeping the same body orientation as the original photo, never turning her back. She slowly and sensually caresses her bare breasts, teasing gentle squeezing motions, biting her lower lip with half-closed eyes, keeping her original face identity and expression, seductive slow motion, ending in a pose very close to her original position by the last frame, static camera, no camera movement, realistic skin pores and lighting, uncensored. boob_grab',
+            prompt: 'boob_grab. A pretty woman stays turned toward the camera throughout, keeping the same body orientation as the original photo, never turning her back. She slowly and sensually caresses her bare breasts, teasing gentle squeezing motions, biting her lower lip with half-closed eyes, keeping her original face identity and expression, seductive slow motion, ending in a pose very close to her original position by the last frame, static camera, no camera movement, realistic skin pores and lighting, uncensored. boob_grab Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             negativePrompt: WAN_NEGATIVE_PROMPT,
             steps: 4,
             cfg: 1.0,
@@ -116,12 +116,12 @@
                 {
                     loraId: 'tittydrop',
                     loraScale: 0.85,
-                    prompt: 'tittydrop. The woman slides the straps of her top off her shoulders and pulls the top down past her chest, letting her bare breasts drop out naturally with realistic bounce and physics, then keeps pulling the top down to her waist, ending completely topless with her breasts fully bare and no fabric covering her chest. She keeps her exact original facial expression throughout, stays turned toward the camera the whole time and ends in a pose very close to her original position. Static camera, no zoom, realistic skin texture, uncensored. tittydrop'
+                    prompt: 'tittydrop. The woman slides the straps of her top off her shoulders and pulls the top down past her chest, letting her bare breasts drop out naturally with realistic bounce and physics, then keeps pulling the top down to her waist, ending completely topless with her breasts fully bare and no fabric covering her chest. She keeps her exact original facial expression throughout, stays turned toward the camera the whole time and ends in a pose very close to her original position. Static camera, no zoom, realistic skin texture, uncensored. tittydrop Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.'
                 },
                 {
                     loraId: 'bounce',
                     loraScale: 0.70,
-                    prompt: 'bounce. A nude woman moves naturally and relaxed, gently shifting her hips with subtle realistic soft-body physics, keeping her exact original facial expression, static camera, locked tripod shot, realistic skin detail, uncensored. bounce'
+                    prompt: 'bounce. A nude woman moves naturally and relaxed, gently shifting her hips with subtle realistic soft-body physics, keeping her exact original facial expression, static camera, locked tripod shot, realistic skin detail, uncensored. bounce Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.'
                 }
             ],
             negativePrompt: WAN_NEGATIVE_PROMPT,
@@ -147,12 +147,12 @@
                 {
                     loraId: 'tittydrop',
                     loraScale: 0.85,
-                    prompt: 'tittydrop. The woman slides the straps of her top off her shoulders and pulls the top down past her chest, letting her bare breasts drop out naturally with realistic bounce and physics, then keeps pulling the top down to her waist, ending completely topless with her breasts fully bare and no fabric covering her chest. She keeps her exact original facial expression throughout, stays turned toward the camera the whole time and ends in a pose very close to her original position. Static camera, no zoom, realistic skin texture, uncensored. tittydrop'
+                    prompt: 'tittydrop. The woman slides the straps of her top off her shoulders and pulls the top down past her chest, letting her bare breasts drop out naturally with realistic bounce and physics, then keeps pulling the top down to her waist, ending completely topless with her breasts fully bare and no fabric covering her chest. She keeps her exact original facial expression throughout, stays turned toward the camera the whole time and ends in a pose very close to her original position. Static camera, no zoom, realistic skin texture, uncensored. tittydrop Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.'
                 },
                 {
                     loraId: 'boob_grab',
                     loraScale: 0.85,
-                    prompt: 'boob_grab. A pretty woman stays turned toward the camera throughout, keeping the same body orientation as the original photo, never turning her back. She slowly and sensually caresses her bare breasts, teasing gentle squeezing motions, biting her lower lip with half-closed eyes, keeping her original face identity and expression, seductive slow motion, ending in a pose very close to her original position by the last frame, static camera, no camera movement, realistic skin pores and lighting, uncensored. boob_grab'
+                    prompt: 'boob_grab. A pretty woman stays turned toward the camera throughout, keeping the same body orientation as the original photo, never turning her back. She slowly and sensually caresses her bare breasts, teasing gentle squeezing motions, biting her lower lip with half-closed eyes, keeping her original face identity and expression, seductive slow motion, ending in a pose very close to her original position by the last frame, static camera, no camera movement, realistic skin pores and lighting, uncensored. boob_grab Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.'
                 }
             ],
             negativePrompt: WAN_NEGATIVE_PROMPT,
@@ -178,12 +178,12 @@
                 {
                     loraId: 'tittydrop',
                     loraScale: 0.85,
-                    prompt: 'tittydrop. The woman starts with her top down, then pulls it up to reveal her bare breasts, lets them drop naturally with realistic bounce and physics, keeping her exact original facial expression throughout. She stays turned toward the camera the whole time and ends in a pose very close to her original position. Static camera, no zoom, realistic skin texture, uncensored. tittydrop'
+                    prompt: 'tittydrop. The woman starts with her top down, then pulls it up to reveal her bare breasts, lets them drop naturally with realistic bounce and physics, keeping her exact original facial expression throughout. She stays turned toward the camera the whole time and ends in a pose very close to her original position. Static camera, no zoom, realistic skin texture, uncensored. tittydrop Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.'
                 },
                 {
                     loraId: 'before_after',
                     loraScale: 0.70,
-                    prompt: 'before and after transformation. The bunched fabric gathered at her neck and chest disappears completely, she ends fully topless with her breasts completely bare and no clothing on her torso, keeping the same pose, the same framing and her exact original facial expression. She stays turned toward the camera the whole time and ends in a pose very close to her original position. Static camera, no zoom.'
+                    prompt: 'before and after transformation. The bunched fabric gathered at her neck and chest disappears completely, she ends fully topless with her breasts completely bare and no clothing on her torso, keeping the same pose, the same framing and her exact original facial expression. She stays turned toward the camera the whole time and ends in a pose very close to her original position. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.'
                 }
             ],
             negativePrompt: WAN_NEGATIVE_PROMPT,
@@ -215,7 +215,7 @@
             name: 'Cambio Súbito de Outfit', badge: 'LoRA: Outfit Change',
             beforeDesc: 'Foto con cualquier ropa',
             afterDesc: 'Cambia de outfit de golpe a mitad del video (cámara fija)',
-            prompt: 'The woman is posing for the camera in her outfit, then a sudden outfit change into sexy black lace lingerie, she keeps posing and smiling naturally. She stays turned toward the camera the whole time and ends in a pose very close to her original position. Static camera, no zoom.',
+            prompt: 'The woman is posing for the camera in her outfit, then a sudden outfit change into sexy black lace lingerie, she keeps posing and smiling naturally. She stays turned toward the camera the whole time and ends in a pose very close to her original position. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             themeColor: '#8b5cf6', motionStyle: 'turn',
             bodyOnly: true,
         },
@@ -224,7 +224,7 @@
             name: 'Bajarse la Ropa +18', badge: 'LoRA: Pull-down',
             beforeDesc: 'Foto con top o blusa',
             afterDesc: 'Baja su top por debajo del pecho sin que la tela toque su rostro',
-            prompt: 'The woman slowly pulls her top down below her chest, sliding the straps off her shoulders and revealing her bare breasts, the fabric slides downward away from her face, never covering it. Her face stays identical and untouched, keeping her exact original facial expression. She stays turned toward the camera the whole time and ends in a pose very close to her original position. Static camera, no zoom.',
+            prompt: 'The woman slowly pulls her top down below her chest, sliding the straps off her shoulders and revealing her bare breasts, the fabric slides downward away from her face, never covering it. Her face stays identical and untouched, keeping her exact original facial expression. She stays turned toward the camera the whole time and ends in a pose very close to her original position. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             themeColor: '#f97316', motionStyle: 'turn',
             bodyOnly: true,
         },
@@ -233,7 +233,7 @@
             name: 'Antes y Después: Desnuda +18', badge: 'LoRA: Before/After',
             beforeDesc: 'Foto con ropa normal',
             afterDesc: 'Transición directa de vestida a desnuda en la misma pose',
-            prompt: 'before and after transformation, person wears casual clothes. The woman starts fully clothed, then transforms to completely nude in the exact same pose and background, bare breasts and vulva visible keeping her exact original facial expression. She stays turned toward the camera the whole time and ends in a pose very close to her original position. Static camera, no zoom.',
+            prompt: 'before and after transformation, person wears casual clothes. The woman starts fully clothed, then transforms to completely nude in the exact same pose and background, bare breasts and vulva visible keeping her exact original facial expression. She stays turned toward the camera the whole time and ends in a pose very close to her original position. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             themeColor: '#0ea5e9', motionStyle: 'turn',
             bodyOnly: true,
         },
@@ -242,7 +242,7 @@
             name: 'Titty Drop Alternativo +18', badge: 'LoRA: TittyDrop v2',
             beforeDesc: 'Foto con blusa o sostén',
             afterDesc: 'Revela el pecho con caída natural (versión alternativa)',
-            prompt: 'The woman lifts her top to reveal her bare breasts letting them drop naturally with realistic bounce. She keeps her exact original facial expression, stays turned toward the camera the whole time, and ends in a pose very close to her original position. Static camera, no zoom.',
+            prompt: 'The woman lifts her top to reveal her bare breasts letting them drop naturally with realistic bounce. She keeps her exact original facial expression, stays turned toward the camera the whole time, and ends in a pose very close to her original position. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             themeColor: '#6366f1', motionStyle: 'wind',
             bodyOnly: true,
         },
@@ -251,7 +251,7 @@
             name: 'Orgasmo Intenso +18', badge: 'LoRA: Orgasm I2V',
             beforeDesc: 'Foto desnuda o en acto',
             afterDesc: 'Expresión de orgasmo con temblor corporal',
-            prompt: 'The woman experiences an intense orgasm, her body trembling, back arching, moaning with an expression of pure ecstasy. Static camera, no zoom.',
+            prompt: 'The woman experiences an intense orgasm, her body trembling, back arching, moaning with an expression of pure ecstasy. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             themeColor: '#e11d48', motionStyle: 'breathing'
         },
                         {
@@ -259,7 +259,7 @@
             name: 'Orgasmo Alternativo +18', badge: 'LoRA: Orgasm v2 T2V',
             beforeDesc: 'Foto desnuda',
             afterDesc: 'Variante de orgasmo entrenada en T2V',
-            prompt: 'Intense orgasm, the woman moaning loudly, body shaking with waves of pleasure, eyes rolling. Static camera, no zoom.',
+            prompt: 'Intense orgasm, the woman moaning loudly, body shaking with waves of pleasure, eyes rolling. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             themeColor: '#9f1239', motionStyle: 'breathing'
         },
                         {
@@ -267,7 +267,7 @@
             name: 'Squirting +18', badge: 'LoRA: Squirt I2V',
             beforeDesc: 'Foto desnuda',
             afterDesc: 'Eyaculación femenina durante el clímax',
-            prompt: 'The woman masturbating intensely, then squirting during orgasm, body convulsing with pleasure. Static camera, no zoom.',
+            prompt: 'The woman masturbating intensely, then squirting during orgasm, body convulsing with pleasure. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             themeColor: '#06b6d4', motionStyle: 'loop'
         },
         {
@@ -275,7 +275,7 @@
             name: 'Caderas con Física Suave', badge: 'LoRA: Jelly Hips',
             beforeDesc: 'Foto de pie o de cuerpo completo',
             afterDesc: 'Mueve las caderas con rebote suave de piel',
-            prompt: 'The woman standing and swaying her hips side to side with soft body jiggle physics, seductive slow dance, bare skin moving naturally. Static camera, no zoom.',
+            prompt: 'The woman standing and swaying her hips side to side with soft body jiggle physics, seductive slow dance, bare skin moving naturally. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             themeColor: '#14b8a6', motionStyle: 'loop'
         },
         {
@@ -283,7 +283,7 @@
             name: 'Masturbación con Dedos +18', badge: 'LoRA: Fingering I2V',
             beforeDesc: 'Foto desnuda o semidesnuda',
             afterDesc: 'Se toca íntimamente con expresión de placer',
-            prompt: 'The woman pleasuring herself, hand between her legs fingering slowly, moaning with closed eyes, sensual solo motion. Static camera, no zoom.',
+            prompt: 'The woman pleasuring herself, hand between her legs fingering slowly, moaning with closed eyes, sensual solo motion. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             themeColor: '#f472b6', motionStyle: 'breathing'
         },
                 {
@@ -291,7 +291,7 @@
             name: 'Masturbación Femenina +18', badge: 'LoRA: Solo Female',
             beforeDesc: 'Foto desnuda o reclinada',
             afterDesc: 'Se masturba sola hasta el clímax',
-            prompt: 'The woman masturbating alone, fingers circling between her legs, hips moving, eyes half closed with pleasure. Static camera, no zoom.',
+            prompt: 'The woman masturbating alone, fingers circling between her legs, hips moving, eyes half closed with pleasure. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             themeColor: '#f0abfc', motionStyle: 'breathing'
         },
                                         {
@@ -299,7 +299,7 @@
             name: 'Squirting (shura) +18', badge: 'LoRA: Squirt v2',
             beforeDesc: 'Foto desnuda',
             afterDesc: 'Variante de squirting estilo shura',
-            prompt: 'The woman masturbating rapidly then squirting hard, liquid spraying during climax. Static camera, no zoom.',
+            prompt: 'The woman masturbating rapidly then squirting hard, liquid spraying during climax. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             themeColor: '#38bdf8', motionStyle: 'loop'
         },
         {
@@ -307,7 +307,7 @@
             name: 'Lactancia +18', badge: 'LoRA: Lactating',
             beforeDesc: 'Foto con pecho descubierto',
             afterDesc: 'Los pezones expulsan leche al presionar',
-            prompt: 'The woman squeezing her bare breasts, milk spraying from her nipples, lactating motion. Static camera, no zoom.',
+            prompt: 'The woman squeezing her bare breasts, milk spraying from her nipples, lactating motion. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             themeColor: '#f8fafc', motionStyle: 'breathing'
         },
                 {
@@ -315,7 +315,7 @@
             name: 'Mano en las Bragas +18', badge: 'LoRA: Hand in Panties',
             beforeDesc: 'Foto con bragas visibles',
             afterDesc: 'Mete la mano dentro de las bragas',
-            prompt: 'The woman sliding her hand inside her panties, touching herself, subtle sensual motion, biting her lip. Static camera, no zoom.',
+            prompt: 'The woman sliding her hand inside her panties, touching herself, subtle sensual motion, biting her lip. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             themeColor: '#e879f9', motionStyle: 'breathing'
         },
                                         {
@@ -323,7 +323,7 @@
             name: 'Cara Ahegao +18', badge: 'LoRA: Ahegao',
             beforeDesc: 'Foto de rostro',
             afterDesc: 'Expresión ahegao: ojos en blanco y lengua fuera',
-            prompt: 'Ahegao face, eyes rolling back, tongue sticking out, expression of overwhelming pleasure. Static camera, no zoom.',
+            prompt: 'Ahegao face, eyes rolling back, tongue sticking out, expression of overwhelming pleasure. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             themeColor: '#c084fc', motionStyle: 'breathing'
         },
                                         {
@@ -331,7 +331,7 @@
             name: 'Dos Dedos +18', badge: 'LoRA: Two Fingers',
             beforeDesc: 'Foto desnuda',
             afterDesc: 'Penetración con dos dedos',
-            prompt: 'Two fingers sliding in and out, fingering motion, wet close-up detail. Static camera, no zoom.',
+            prompt: 'Two fingers sliding in and out, fingering motion, wet close-up detail. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             themeColor: '#f472b6', motionStyle: 'breathing'
         },
         {
@@ -339,7 +339,7 @@
             name: 'Detalle Genital +18', badge: 'LoRA: Genitals Helper',
             beforeDesc: 'Cualquier foto del acto',
             afterDesc: 'Mejora el detalle anatómico genital del video',
-            prompt: 'Detailed realistic genitals, anatomically correct vulva and penis, close detail, natural motion. Static camera, no zoom.',
+            prompt: 'Detailed realistic genitals, anatomically correct vulva and penis, close detail, natural motion. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             themeColor: '#fda4af', motionStyle: 'breathing'
         },
         {
@@ -347,7 +347,7 @@
             name: 'Caminar de Espaldas', badge: 'LoRA: Walking Back',
             beforeDesc: 'Foto de pie',
             afterDesc: 'Se gira y camina alejándose de espaldas',
-            prompt: 'The woman turns around and walks away from the camera showing her back, natural walking motion, hips swaying. Static camera, no zoom.',
+            prompt: 'The woman turns around and walks away from the camera showing her back, natural walking motion, hips swaying. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             themeColor: '#22d3ee', motionStyle: 'turn'
         },
         {
@@ -355,7 +355,7 @@
             name: 'Reverencia Dogeza', badge: 'LoRA: Dogeza',
             beforeDesc: 'Foto de pie o arrodillada',
             afterDesc: 'Se inclina en reverencia profunda',
-            prompt: 'The woman kneeling down into a deep dogeza bow, forehead to the floor, submissive pose. Static camera, no zoom.',
+            prompt: 'The woman kneeling down into a deep dogeza bow, forehead to the floor, submissive pose. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             themeColor: '#eab308', motionStyle: 'turn'
         },
         {
@@ -363,7 +363,7 @@
             name: 'Inclinación con Rebote', badge: 'LoRA: Fwd Bends',
             beforeDesc: 'Foto de pie',
             afterDesc: 'Se inclina al frente con rebote de pecho',
-            prompt: 'The woman bending forward repeatedly, her breasts bouncing with each bend, playful motion. Static camera, no zoom.',
+            prompt: 'The woman bending forward repeatedly, her breasts bouncing with each bend, playful motion. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             themeColor: '#34d399', motionStyle: 'loop'
         },
                 {
@@ -371,7 +371,7 @@
             name: 'Mano en Bragas v3 +18', badge: 'LoRA: Panties v3',
             beforeDesc: 'Foto con bragas',
             afterDesc: 'Variante v3 de mano dentro de las bragas',
-            prompt: 'Her hand slips inside her panties rubbing herself slowly, sensual expression. Static camera, no zoom.',
+            prompt: 'Her hand slips inside her panties rubbing herself slowly, sensual expression. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             themeColor: '#d946ef', motionStyle: 'breathing'
         },
         {
@@ -379,7 +379,7 @@
             name: 'Beso a la Cámara', badge: 'LoRA: Kiss You',
             beforeDesc: 'Foto de rostro',
             afterDesc: 'Se acerca y besa la lente',
-            prompt: 'The woman leans toward the camera and kisses the lens, blowing a kiss, lips close-up. Static camera, no zoom.',
+            prompt: 'The woman leans toward the camera and kisses the lens, blowing a kiss, lips close-up. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             themeColor: '#f87171', motionStyle: 'breathing'
         },
                 {
@@ -387,9 +387,59 @@
             name: 'Primer Plano Íntimo +18', badge: 'LoRA: Innie T2V',
             beforeDesc: 'Foto con piernas abiertas',
             afterDesc: 'Primer plano detallado de la vulva',
-            prompt: 'Close-up of a smooth innie pussy, labia detail, slight natural movement. Static camera, no zoom.',
+            prompt: 'Close-up of a smooth innie pussy, labia detail, slight natural movement. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
             themeColor: '#fbcfe8', motionStyle: 'breathing'
         }
+    ];
+    // =====================================================================
+    // NATIVOS WAN 2.2 (PARES HIGH/LOW, SECCION PROPIA - NO TOCAR LOS DE ARRIBA)
+    // =====================================================================
+    const NATIVE22_PRESETS = [
+        {
+            id: 'vid22-general', loraId: 'nsfw22_general',
+            name: 'Escena Explícita Total +18', badge: 'LoRA 2.2: General NSFW',
+            beforeDesc: 'Foto desnuda o en lencería explícita',
+            afterDesc: 'Escena sexual explícita con anatomía detallada y realista (cámara fija)',
+            prompt: 'nsfwsks. The woman engages in explicit sexual behavior, highly detailed realistic anatomy, explicit uncensored content, natural body motion with realistic soft-body physics, sensual expression of pleasure, she keeps her exact original face and identity, soft natural lighting, detailed skin texture, photorealistic, static camera, no camera movement. nsfwsks',
+            themeColor: '#f43f5e', motionStyle: 'breathing',
+            bodyOnly: true, loraScale: 1.0,
+        },
+        {
+            id: 'vid22-cumshot', loraId: 'nsfw22_cumshot',
+            name: 'Final: Cumshot +18', badge: 'LoRA 2.2: Cumshot',
+            beforeDesc: 'Foto desnuda en pose sexual',
+            afterDesc: 'Final explícito con corrida realista sobre su cuerpo (cámara fija)',
+            prompt: 'The woman receives a cumshot, realistic semen landing on her body and chest, explicit uncensored finish, her expression of intense pleasure, highly detailed realistic anatomy and fluids, natural body motion, she keeps her exact original face and identity, soft natural lighting, detailed skin texture, photorealistic, static camera, no camera movement',
+            themeColor: '#f43f5e', motionStyle: 'breathing',
+            bodyOnly: true, loraScale: 1.0,
+        },
+        {
+            id: 'vid22-missionary', loraId: 'nsfw22_missionary',
+            name: 'Sexo Misionero +18', badge: 'LoRA 2.2: Missionary',
+            beforeDesc: 'Foto desnuda acostada o reclinada',
+            afterDesc: 'Penetración en misionero con movimiento rítmico realista (cámara fija)',
+            prompt: 'The woman has vaginal sex in missionary position with a man, rhythmic thrusting penetration, realistic explicit uncensored anatomy, natural breast motion with each thrust, her expression of intense pleasure, detailed skin texture, she keeps her exact original face and identity, soft natural lighting, photorealistic, static camera, no camera movement',
+            themeColor: '#f43f5e', motionStyle: 'breathing',
+            bodyOnly: true, loraScale: 1.0,
+        },
+        {
+            id: 'vid22-pov', loraId: 'nsfw22_pov',
+            name: 'Penetración POV +18', badge: 'LoRA 2.2: POV Insertion',
+            beforeDesc: 'Foto desnuda frontal o vista desde arriba',
+            afterDesc: 'Penetración en primera persona con detalle explícito (cámara fija)',
+            prompt: 'POV first person view of vaginal penetration with the woman, explicit insertion, rhythmic thrusting motion, highly detailed realistic anatomy, uncensored, her body reacting naturally with each thrust, expression of pleasure, she keeps her exact original face and identity, soft natural lighting, detailed skin texture, photorealistic, static camera, no camera movement',
+            themeColor: '#f43f5e', motionStyle: 'breathing',
+            bodyOnly: true, loraScale: 1.0,
+        },
+        {
+            id: 'vid22-breasts', loraId: 'nsfw22_breasts',
+            name: 'Pechos Perfectos +18', badge: 'LoRA 2.2: Big Perky Breasts',
+            beforeDesc: 'Foto en top, lencería o desnuda',
+            afterDesc: 'Pechos grandes y firmes con física natural de movimiento (cámara fija)',
+            prompt: 'The woman with big perky breasts, perfect firm natural breasts moving with realistic soft-body physics, she gently cups and presents her breasts to the camera, sensual motion, highly detailed skin texture, she keeps her exact original face and identity, soft natural lighting, photorealistic, uncensored, static camera, no camera movement',
+            themeColor: '#f43f5e', motionStyle: 'breathing',
+            bodyOnly: true, loraScale: 1.0,
+        },
     ];
     EXTRA_VIDEO_PRESETS.forEach((cfg, idx) => {
         PRESETS.push(Object.assign({}, VIDEO_LORA_DEFAULTS, cfg, {
@@ -405,10 +455,16 @@
         badge: 'Wan 2.1 Custom',
         beforeDesc: 'Cualquier foto',
         afterDesc: 'Video según tu propio prompt con el LoRA que elijas',
-        prompt: 'The woman poses naturally for the camera, gentle sensual movement, looking at the viewer. Static camera, no zoom.',
+        prompt: 'The woman poses naturally for the camera, gentle sensual movement, looking at the viewer. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
         themeColor: '#facc15',
         motionStyle: 'breathing'
     }));
+    // Nativos 2.2: numeracion N1-N5 propia, sin tocar la numeracion existente
+    NATIVE22_PRESETS.forEach((cfg, idx) => {
+        PRESETS.push(Object.assign({}, VIDEO_LORA_DEFAULTS, cfg, {
+            name: `N${idx + 1}. ${cfg.name}`
+        }));
+    });
     // =====================================================================
     // DESCRIPCIONES, CONSEJOS DE POSE Y CLASIFICACIÓN POR TIPO DE ENTRADA
     // inputType: 'undress' (acepta ropa y genera desnudo),
@@ -417,6 +473,31 @@
     // previewLink: URL externa (Drive) con un GIF/video de muestra real
     // =====================================================================
     const PRESET_DETAILS = {
+        'vid22-general': {
+            desc: 'Escena sexual explícita general con anatomía realista — el mejorador NSFW más usado de Wan 2.2.',
+            tips: 'Foto ya desnuda o en lencería explícita; medio cuerpo o cuerpo completo.',
+            inputType: 'native22'
+        },
+        'vid22-cumshot': {
+            desc: 'Final explícito con corrida realista sobre el cuerpo.',
+            tips: 'Foto desnuda en pose sexual; funciona mejor como continuación de otra escena.',
+            inputType: 'native22'
+        },
+        'vid22-missionary': {
+            desc: 'Penetración en posición misionero con movimiento rítmico.',
+            tips: 'Foto desnuda acostada o reclinada, cuerpo visible.',
+            inputType: 'native22'
+        },
+        'vid22-pov': {
+            desc: 'Penetración en primera persona con detalle explícito.',
+            tips: 'Foto desnuda frontal o vista desde arriba.',
+            inputType: 'native22'
+        },
+        'vid22-breasts': {
+            desc: 'Pechos grandes y firmes con física natural — énfasis anatómico.',
+            tips: 'Cualquier foto con el pecho visible o semi-cubierto; medio cuerpo.',
+            inputType: 'native22'
+        },
         'vid-breathing': {
             desc: 'Se quita la parte de arriba y queda en topless frente a cámara.',
             tips: 'Foto con top o camiseta puesta, medio cuerpo, mirando a cámara.',

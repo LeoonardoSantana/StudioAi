@@ -21,6 +21,68 @@ import modal
 
 WAN_LIGHTNING_BF16_REPO = "magespace/Wan2.1-I2V-14B-480P-Lightning-Diffusers"
 
+# LoRAs nativos Wan 2.2: pares high/low noise. Los high van al transformer
+# (experto high-noise), los low al transformer_2 (low-noise).
+# "nsfw22_missionary" mezcla autores (redflagcitymayor no publico low):
+# best-effort documentado, mismo concepto en ambos archivos.
+WAN22_NATIVE_LORAS = {
+    "nsfw22_general": {
+        "high": (
+            "https://huggingface.co/lopi999/Wan2.2-I2V_General-NSFW-LoRA"
+            "/resolve/main/NSFW-22-H-e8.safetensors"
+        ),
+        "low": (
+            "https://huggingface.co/lopi999/Wan2.2-I2V_General-NSFW-LoRA"
+            "/resolve/main/NSFW-22-L-e8.safetensors"
+        ),
+    },
+    "nsfw22_cumshot": {
+        "high": (
+            "https://huggingface.co/Garnish8756/wan2.2-i2v-cumshot-v1.0"
+            "/resolve/main/wan2.2-i2v-high-cumshot-v1.0.safetensors"
+        ),
+        "low": (
+            "https://huggingface.co/Garnish8756/wan2.2-i2v-cumshot-v1.0"
+            "/resolve/main/wan2.2-i2v-low-cumshot-v1.0.safetensors"
+        ),
+    },
+    "nsfw22_missionary": {
+        "high": (
+            "https://huggingface.co/redflagcitymayor/"
+            "wan2.2-i2v-missionary-high-14b-lora/resolve/main/"
+            "Wan2.2%20-%20I2V%20-%20Missionary%20Sex%20-%20HIGH%2014B"
+            ".safetensors"
+        ),
+        "low": (
+            "https://huggingface.co/wangkanai/wan22-fp8-i2v-loras-nsfw"
+            "/resolve/main/loras/wan/"
+            "wan22-action-missionary-pov-i2v-low.safetensors"
+        ),
+    },
+    "nsfw22_pov": {
+        "high": (
+            "https://huggingface.co/SlartyG/wan2.2-i2v-pov-v1.0"
+            "/resolve/main/wan2.2-i2v-high-pov-insertion-v1.0.safetensors"
+        ),
+        "low": (
+            "https://huggingface.co/SlartyG/wan2.2-i2v-pov-v1.0"
+            "/resolve/main/wan2.2-i2v-low-pov-insertion-v1.0.safetensors"
+        ),
+    },
+    "nsfw22_breasts": {
+        "high": (
+            "https://huggingface.co/JERRYNPC/WAN2.2-LORA-NSFW/resolve/main/"
+            "Wan2.2%20-%20T2V%20-%20Big%20Perky%20Breasts%20-%20HIGH%2014B"
+            ".safetensors"
+        ),
+        "low": (
+            "https://huggingface.co/JERRYNPC/WAN2.2-LORA-NSFW/resolve/main/"
+            "Wan2.2%20-%20T2V%20-%20Big%20Perky%20Breasts%20-%20LOW%2014B"
+            ".safetensors"
+        ),
+    },
+}
+
 CIVITAI_WAN_LORAS = {
     # --- Originales (Chroma111 / wangkanai mirrors) ---
     "str1p": (
@@ -343,7 +405,46 @@ class VideoCore:
             lpath = f"{self.lora_dir}/{lora_id}.safetensors"
             if os.path.exists(lpath) and os.path.getsize(lpath) > 10000:
                 self.lora_paths[lora_id] = lpath
+        for lora_id in WAN22_NATIVE_LORAS:
+            for part in ("high", "low"):
+                lpath = f"{self.lora_dir}/{lora_id}_{part}.safetensors"
+                if os.path.exists(lpath) and os.path.getsize(lpath) > 10000:
+                    self.lora_paths[f"{lora_id}_{part}"] = lpath
         vol.commit()
+
+    def _ensure_native_pair(self, lora_id):
+        """Descarga bajo demanda el par high/low de un nativo 2.2."""
+        spec = WAN22_NATIVE_LORAS.get(lora_id)
+        if not spec:
+            return None
+        paths = {}
+        for part in ("high", "low"):
+            key = f"{lora_id}_{part}"
+            lpath = self.lora_paths.get(key) or os.path.join(
+                self.lora_dir, f"{key}.safetensors"
+            )
+            if not (os.path.exists(lpath) and os.path.getsize(lpath) > 10000):
+                import urllib.request
+
+                try:
+                    print(f"Descargando LoRA nativo {key}...")
+                    urllib.request.urlretrieve(spec[part], lpath)
+                    vol.commit()
+                except Exception as e:
+                    print(f"native LoRA download failed {key}: {e}")
+                    try:
+                        if os.path.exists(lpath):
+                            os.remove(lpath)
+                    except OSError:
+                        pass
+                    return None
+                if not (
+                    os.path.exists(lpath) and os.path.getsize(lpath) > 10000
+                ):
+                    return None
+            self.lora_paths[key] = lpath
+            paths[part] = lpath
+        return paths
 
     def _setup_rife(self):
         # RIFE v4.6 (interpolacion 2x): codigo vendored en /root/rife,
@@ -420,7 +521,7 @@ class VideoCore:
         lora_id = payload.get("lora_id")
         if lora_id == "none":
             return None
-        if lora_id in CIVITAI_WAN_LORAS:
+        if lora_id in CIVITAI_WAN_LORAS or lora_id in WAN22_NATIVE_LORAS:
             return lora_id
         prompt_low = str(payload.get("prompt", "")).lower()
         if "str1p" in prompt_low or "takes off" in prompt_low:
@@ -1370,13 +1471,13 @@ class VideoEngine22(VideoCore):
         # fp8 weight-only: ~28GB los dos expertos vs ~56GB en bf16.
         # Fallback a bf16 si torchao falla (entra justo pero cabe en 80GB).
         try:
-            from torchao.quantization import float8_weight_only, quantize_
+            from torchao.quantization import int8_weight_only, quantize_
 
-            quantize_(transformer, float8_weight_only())
-            quantize_(transformer_2, float8_weight_only())
-            print("expertos cuantizados fp8 weight-only")
+            quantize_(transformer, int8_weight_only())
+            quantize_(transformer_2, int8_weight_only())
+            print("expertos cuantizados int8 weight-only")
         except Exception as e:
-            print("fp8 no disponible, expertos en bf16:", e)
+            print("int8 no disponible, expertos en bf16:", e)
         vae = AutoencoderKLWan.from_pretrained(
             wan_cache,
             subfolder="vae",
@@ -1416,28 +1517,53 @@ class VideoEngine22(VideoCore):
         self._setup_pose()
         print("Wan 2.2 A14B fp8 + lightning listo")
 
+    def _adapter_names_for(self, lora_id):
+        if not lora_id:
+            return []
+        if lora_id in WAN22_NATIVE_LORAS:
+            return [f"{lora_id}__h", f"{lora_id}__l"]
+        return [lora_id]
+
     def _activate_lora(self, lora_id, scale):
-        # Lightning nunca se descarga; el LoRA NSFW (Wan 2.1) va solo al
-        # experto low-noise, que es el compatible segun la comunidad.
+        # Lightning nunca se descarga. LoRAs Wan 2.1: solo al experto
+        # low-noise. Nativos 2.2: par high->transformer, low->transformer_2.
         if self.current_loaded_lora and self.current_loaded_lora != lora_id:
-            try:
-                self.pipe.delete_adapters(self.current_loaded_lora)
-            except Exception as e:
-                print("delete adapter warn:", e)
+            for name in self._adapter_names_for(self.current_loaded_lora):
+                try:
+                    self.pipe.delete_adapters(name)
+                except Exception as e:
+                    print("delete adapter warn:", e)
             self.current_loaded_lora = None
         if lora_id and self.current_loaded_lora != lora_id:
-            lpath = self._ensure_lora_path(lora_id)
-            if lpath and os.path.exists(lpath):
-                try:
-                    self.pipe.load_lora_weights(
-                        lpath,
-                        adapter_name=lora_id,
-                        load_into_transformer_2=True,
-                    )
-                    self.current_loaded_lora = lora_id
-                except Exception as e:
-                    print(f"wan22 lora warn: {e}")
-                    self.current_loaded_lora = None
+            if lora_id in WAN22_NATIVE_LORAS:
+                pair = self._ensure_native_pair(lora_id)
+                if pair:
+                    try:
+                        self.pipe.load_lora_weights(
+                            pair["high"], adapter_name=f"{lora_id}__h"
+                        )
+                        self.pipe.load_lora_weights(
+                            pair["low"],
+                            adapter_name=f"{lora_id}__l",
+                            load_into_transformer_2=True,
+                        )
+                        self.current_loaded_lora = lora_id
+                    except Exception as e:
+                        print(f"wan22 native lora warn: {e}")
+                        self.current_loaded_lora = None
+            else:
+                lpath = self._ensure_lora_path(lora_id)
+                if lpath and os.path.exists(lpath):
+                    try:
+                        self.pipe.load_lora_weights(
+                            lpath,
+                            adapter_name=lora_id,
+                            load_into_transformer_2=True,
+                        )
+                        self.current_loaded_lora = lora_id
+                    except Exception as e:
+                        print(f"wan22 lora warn: {e}")
+                        self.current_loaded_lora = None
         self._set_chain_lora_scale(
             lora_id if self.current_loaded_lora == lora_id else None,
             scale,
@@ -1447,8 +1573,9 @@ class VideoEngine22(VideoCore):
         names = ["ltn_high", "ltn_low"]
         weights = [1.0, 1.0]
         if lora_id and self.current_loaded_lora == lora_id:
-            names.append(lora_id)
-            weights.append(scale)
+            for name in self._adapter_names_for(lora_id):
+                names.append(name)
+                weights.append(scale)
         try:
             self.pipe.set_adapters(names, adapter_weights=weights)
         except Exception as e:
