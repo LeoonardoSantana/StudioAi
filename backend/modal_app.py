@@ -69,6 +69,18 @@ WAN22_NATIVE_LORAS = {
             "/resolve/main/wan2.2-i2v-low-pov-insertion-v1.0.safetensors"
         ),
     },
+    "nsfw22_pulldown": {
+        "high": (
+            "https://huggingface.co/deepBD/Gen2.2/resolve/main/"
+            "rip%20full%20dress/PullDownAllClothes_V1_H_Wan2-2_i2v_A14B"
+            ".safetensors"
+        ),
+        "low": (
+            "https://huggingface.co/deepBD/Gen2.2/resolve/main/"
+            "rip%20full%20dress/PullDownAllClothes_V1_L_Wan2-2_i2v_A14B"
+            ".safetensors"
+        ),
+    },
     "nsfw22_breasts": {
         "high": (
             "https://huggingface.co/JERRYNPC/WAN2.2-LORA-NSFW/resolve/main/"

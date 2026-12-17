@@ -432,6 +432,15 @@
             bodyOnly: true, loraScale: 1.0,
         },
         {
+            id: 'vid22-pulldown', loraId: 'nsfw22_pulldown',
+            name: 'Desnudo Total Nativo +18', badge: 'LoRA 2.2: PullDown',
+            beforeDesc: 'Foto con cualquier ropa',
+            afterDesc: 'Se baja toda la ropa quedando desnuda por completo (cámara fija)',
+            prompt: 'The woman pulls down all her clothes, sliding her top and bottom down her body, the fabric moving downward away from her face, revealing her completely nude body, explicit uncensored, highly detailed realistic anatomy, natural sensual motion, her face stays identical and untouched keeping her exact original expression, soft natural lighting, detailed skin texture, photorealistic, static camera, no camera movement',
+            themeColor: '#f43f5e', motionStyle: 'turn',
+            bodyOnly: true, loraScale: 1.0,
+        },
+        {
             id: 'vid22-breasts', loraId: 'nsfw22_breasts',
             name: 'Pechos Perfectos +18', badge: 'LoRA 2.2: Big Perky Breasts',
             beforeDesc: 'Foto en top, lencería o desnuda',
@@ -473,6 +482,11 @@
     // previewLink: URL externa (Drive) con un GIF/video de muestra real
     // =====================================================================
     const PRESET_DETAILS = {
+        'vid22-pulldown': {
+            desc: 'Desnudo completo con LoRA nativo de Wan 2.2 — la evolución del clásico pull-down.',
+            tips: 'Foto con ropa de una pieza o conjunto; medio cuerpo o cuerpo completo.',
+            inputType: 'native22'
+        },
         'vid22-general': {
             desc: 'Escena sexual explícita general con anatomía realista — el mejorador NSFW más usado de Wan 2.2.',
             tips: 'Foto ya desnuda o en lencería explícita; medio cuerpo o cuerpo completo.',
