@@ -1142,6 +1142,7 @@ class VideoCore:
         return out
 
     def generate_video(self, payload: dict) -> str:
+        self._stack_general = bool(payload.get("stack_general"))
         import numpy as np
         import torch
         from diffusers.utils import export_to_video
@@ -1438,13 +1439,25 @@ def preload_wan22():
 @app.cls(
     gpu="A100-80GB",
     volumes={VOLUME_PATH: vol},
-    scaledown_window=60,
+    scaledown_window=300,
     timeout=900,
     retries=1,
+    enable_memory_snapshot=True,
+    experimental_options={"enable_gpu_snapshot": True},
 )
 class VideoEngine22(VideoCore):
-    @modal.enter()
-    def setup(self):
+    @modal.enter(snap=True)
+    def setup_snapshot(self):
+        self._full_setup()
+
+    @modal.enter(snap=False)
+    def setup_restore(self):
+        # Restauracion desde snapshot: el estado ya esta en memoria.
+        # Fallback de arranque frio normal: cargar todo.
+        if getattr(self, "pipe", None) is None:
+            self._full_setup()
+
+    def _full_setup(self):
         import torch
         from diffusers import (
             AutoencoderKLWan,
@@ -1535,62 +1548,88 @@ class VideoEngine22(VideoCore):
             return [f"{lora_id}__h", f"{lora_id}__l"]
         return [lora_id]
 
+    def _load_one_lora(self, lora_id):
+        # Carga un lora (par nativo o single 2.1) sin tocar adapters ajenos.
+        try:
+            if lora_id in WAN22_NATIVE_LORAS:
+                pair = self._ensure_native_pair(lora_id)
+                if not pair:
+                    return False
+                self.pipe.load_lora_weights(
+                    pair["high"], adapter_name=f"{lora_id}__h"
+                )
+                self.pipe.load_lora_weights(
+                    pair["low"],
+                    adapter_name=f"{lora_id}__l",
+                    load_into_transformer_2=True,
+                )
+                return True
+            lpath = self._ensure_lora_path(lora_id)
+            if lpath and os.path.exists(lpath):
+                self.pipe.load_lora_weights(
+                    lpath,
+                    adapter_name=lora_id,
+                    load_into_transformer_2=True,
+                )
+                return True
+        except Exception as e:
+            print(f"wan22 load lora warn {lora_id}: {e}")
+        return False
+
     def _activate_lora(self, lora_id, scale):
-        # Lightning nunca se descarga. LoRAs Wan 2.1: solo al experto
-        # low-noise. Nativos 2.2: par high->transformer, low->transformer_2.
-        if self.current_loaded_lora and self.current_loaded_lora != lora_id:
-            for name in self._adapter_names_for(self.current_loaded_lora):
+        # Stacking: con stack_general el potenciador anatomico general
+        # convive con el lora de accion (patron recomendado comunidad).
+        specs = []
+        if lora_id:
+            specs.append((lora_id, scale))
+            if (
+                getattr(self, "_stack_general", False)
+                and lora_id != "nsfw22_general"
+                and lora_id in WAN22_NATIVE_LORAS
+            ):
+                specs.append(("nsfw22_general", 0.5))
+        wanted = {lid for lid, _ in specs}
+        loaded_set = getattr(self, "_loaded_lora_ids", set())
+        for old in loaded_set - wanted:
+            for name in self._adapter_names_for(old):
                 try:
                     self.pipe.delete_adapters(name)
                 except Exception as e:
                     print("delete adapter warn:", e)
-            self.current_loaded_lora = None
-        if lora_id and self.current_loaded_lora != lora_id:
-            if lora_id in WAN22_NATIVE_LORAS:
-                pair = self._ensure_native_pair(lora_id)
-                if pair:
-                    try:
-                        self.pipe.load_lora_weights(
-                            pair["high"], adapter_name=f"{lora_id}__h"
-                        )
-                        self.pipe.load_lora_weights(
-                            pair["low"],
-                            adapter_name=f"{lora_id}__l",
-                            load_into_transformer_2=True,
-                        )
-                        self.current_loaded_lora = lora_id
-                    except Exception as e:
-                        print(f"wan22 native lora warn: {e}")
-                        self.current_loaded_lora = None
-            else:
-                lpath = self._ensure_lora_path(lora_id)
-                if lpath and os.path.exists(lpath):
-                    try:
-                        self.pipe.load_lora_weights(
-                            lpath,
-                            adapter_name=lora_id,
-                            load_into_transformer_2=True,
-                        )
-                        self.current_loaded_lora = lora_id
-                    except Exception as e:
-                        print(f"wan22 lora warn: {e}")
-                        self.current_loaded_lora = None
-        self._set_chain_lora_scale(
-            lora_id if self.current_loaded_lora == lora_id else None,
-            scale,
+        still = loaded_set & wanted
+        final_loaded = set(still)
+        for lid, _sc in specs:
+            if lid in still:
+                continue
+            if self._load_one_lora(lid):
+                final_loaded.add(lid)
+        self._loaded_lora_ids = final_loaded
+        self.current_loaded_lora = (
+            lora_id if lora_id in final_loaded else None
         )
+        scale_map = dict(specs)
+        self._active_scales = {
+            lid: scale_map.get(lid, scale) for lid in final_loaded
+        }
+        self._apply_adapter_scales()
 
-    def _set_chain_lora_scale(self, lora_id, scale):
+    def _apply_adapter_scales(self):
         names = ["ltn_high", "ltn_low"]
         weights = [1.0, 1.0]
-        if lora_id and self.current_loaded_lora == lora_id:
-            for name in self._adapter_names_for(lora_id):
+        for lid in getattr(self, "_loaded_lora_ids", set()):
+            sc = self._active_scales.get(lid, 1.0)
+            for name in self._adapter_names_for(lid):
                 names.append(name)
-                weights.append(scale)
+                weights.append(sc)
         try:
             self.pipe.set_adapters(names, adapter_weights=weights)
         except Exception as e:
             print(f"wan22 adapters warn: {e}")
+
+    def _set_chain_lora_scale(self, lora_id, scale):
+        if lora_id and lora_id in getattr(self, "_active_scales", {}):
+            self._active_scales[lora_id] = scale
+        self._apply_adapter_scales()
 
     def _target_dimensions(self, orig_img, payload):
         hd = bool(payload.get("hd"))

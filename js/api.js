@@ -284,6 +284,7 @@
             hd,
             chain,
             bodyOnly,
+            stackGeneral,
             seed,
             onSubmitted,
             onProgress
@@ -333,6 +334,9 @@
             }
             if (bodyOnly) {
                 payload.body_only = true;
+            }
+            if (stackGeneral) {
+                payload.stack_general = true;
             }
         }
 

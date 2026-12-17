@@ -1606,6 +1606,10 @@
             isVideo: true,
             videoDurationSeconds,
             hd: Boolean(videoHd),
+            stackGeneral: Boolean(
+                document.getElementById('stackGeneral')
+                && document.getElementById('stackGeneral').checked
+            ),
             chain: job.preset ? job.preset.chain : null,
             bodyOnly: job.preset ? job.preset.bodyOnly : null,
             seed: job.preset ? job.preset.seed : null,
