@@ -1442,22 +1442,10 @@ def preload_wan22():
     scaledown_window=300,
     timeout=900,
     retries=1,
-    enable_memory_snapshot=True,
-    experimental_options={"enable_gpu_snapshot": True},
 )
 class VideoEngine22(VideoCore):
-    @modal.enter(snap=True)
-    def setup_snapshot(self):
-        self._full_setup()
-
-    @modal.enter(snap=False)
-    def setup_restore(self):
-        # Restauracion desde snapshot: el estado ya esta en memoria.
-        # Fallback de arranque frio normal: cargar todo.
-        if getattr(self, "pipe", None) is None:
-            self._full_setup()
-
-    def _full_setup(self):
+    @modal.enter()
+    def setup(self):
         import torch
         from diffusers import (
             AutoencoderKLWan,
@@ -1480,28 +1468,34 @@ class VideoEngine22(VideoCore):
         self._scan_loras()
         self._setup_rife()
 
+        # int8 weight-only: ~28GB los dos expertos vs ~56GB en bf16.
+        # Cuantizar en GPU (no CPU): el absmax+rounding de 28B parametros
+        # es trabajo de bandwidth — la A100 lo hace ordenes de magnitud
+        # mas rapido. Secuencia por experto para acotar el pico de VRAM:
+        # bf16(28) + int8(14) por experto, quedando ~56GB de pico total.
+        from torchao.quantization import int8_weight_only, quantize_
+
         transformer = WanTransformer3DModel.from_pretrained(
             wan_cache,
             subfolder="transformer",
             torch_dtype=torch.bfloat16,
             local_files_only=True,
         )
+        transformer.to("cuda")
+        quantize_(transformer, int8_weight_only())
+        torch.cuda.empty_cache()
+        print("experto high cuantizado int8 en gpu")
+
         transformer_2 = WanTransformer3DModel.from_pretrained(
             wan_cache,
             subfolder="transformer_2",
             torch_dtype=torch.bfloat16,
             local_files_only=True,
         )
-        # fp8 weight-only: ~28GB los dos expertos vs ~56GB en bf16.
-        # Fallback a bf16 si torchao falla (entra justo pero cabe en 80GB).
-        try:
-            from torchao.quantization import int8_weight_only, quantize_
-
-            quantize_(transformer, int8_weight_only())
-            quantize_(transformer_2, int8_weight_only())
-            print("expertos cuantizados int8 weight-only")
-        except Exception as e:
-            print("int8 no disponible, expertos en bf16:", e)
+        transformer_2.to("cuda")
+        quantize_(transformer_2, int8_weight_only())
+        torch.cuda.empty_cache()
+        print("experto low cuantizado int8 en gpu")
         vae = AutoencoderKLWan.from_pretrained(
             wan_cache,
             subfolder="vae",
