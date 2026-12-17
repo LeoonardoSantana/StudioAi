@@ -74,3 +74,35 @@ Migrado desde Wan 2.1 en diciembre 2026 tras validación A/B en dev
   descriptivo; no mezclar resultados en la raíz. La carpeta raíz
   conserva `reference.JPG`.
 - Nombrar archivos con el patrón `<motor>_<test>_<seed>.<ext>`.
+
+## Aprendizajes Wan 2.2 (sesión dic 2026, v4.7)
+
+- **Cuantización int8 SIEMPRE en GPU, nunca CPU**: transferir cada
+  experto bf16 a cuda y luego `quantize_`. En CPU tardaba ~100s+ de los
+  ~200s de boot; en GPU el boot total es ~109s. Pico VRAM ~56GB durante
+  el proceso (cabe en A100-80GB cuantizando un experto a la vez).
+- **GPU memory snapshots de Modal NO sirven aquí**: documentado que no
+  aceleran boots storage-bound (restauran desde el mismo filesystem de
+  volúmenes). Probado: 205s sin mejora. No reintentar.
+- **Scheduler oficial lightning**: FlowMatchEulerDiscreteScheduler
+  shift=5.0, cfg 1, steps 4. El UniPC/shift-3 del repo es para
+  inferencia de 20+ pasos y causa el movimiento lento conocido de
+  lightning I2V.
+- **Prompts de acción con inmediatez**: en videos de 5s con lightning,
+  prohibido "slowly/gently/starts...then" — la acción no completa. Usar
+  "immediately/right away/within the first moments". Verificado: undress
+  completo en el segundo ~2.5.
+- **body_only nunca debe decir "do not add new facial features"**: eso
+  bloquea la aparición de parejas en escenas de acción. El sufijo actual
+  protege solo la cara de ella.
+- **Stacking**: `payload.stack_general=true` activa nsfw22_general(0.5)
+  junto al LoRA de acción nativo. Maquinaria multi-adapter en
+  `_activate_lora` de VideoEngine22 (`_loaded_lora_ids`, `_active_scales`).
+- **scaledown_window=300** deliberado: con 60s las sesiones iterativas
+  rebooteaban a mitad (ver video + pensar seed > 1min).
+- **Nativos 2.2 en pares high/low**: high→transformer, low→transformer_2,
+  descargados bajo demanda al volumen. `nsfw22_missionary` mezcla autores
+  (best-effort documentado en el registro).
+- **videoDurationBox**: cualquier cambio de UI debe verificar que los
+  controles realmente se muestren — estuvo oculto (hidden sin unhide)
+  durante semanas sin que nadie generara a 10/20s ni viera el toggle HD.
