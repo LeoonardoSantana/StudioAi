@@ -795,7 +795,7 @@
             videoEl.classList.remove('hidden');
             videoEl.classList.add('flex');
         }
-        if (badge) badge.textContent = '🎬 Vista previa GIF + Wan 2.1 I2V';
+        if (badge) badge.textContent = '🎬 Vista previa GIF + Wan 2.2 I2V';
         if (hint) hint.textContent = 'Solo se muestra el GIF incluido del preset según 5s, 10s o 20s';
 
         StudioAI.Viewer.startVideoDemoCanvas(
@@ -934,7 +934,7 @@
         if (items.length === 0) {
             gallery.innerHTML = `
                 <div class="col-span-full py-6 text-center border border-dashed border-slate-800 rounded-xl text-xs text-slate-500">
-                    Aún no hay resultados guardados. Cada imagen (Lustify SDXL) o video (Wan 2.1) aparecerá aquí automáticamente.
+                    Aún no hay resultados guardados. Cada video (Wan 2.2) aparecerá aquí automáticamente.
                 </div>
             `;
             return;
@@ -1287,7 +1287,7 @@
 
         if (isVideoMode && !state.base64UploadedImage) {
             showMessage(
-                'Wan 2.1 I2V necesita una imagen base en el Paso 1 para animarla.',
+                'Wan 2.2 I2V necesita una imagen base en el Paso 1 para animarla.',
                 true
             );
             return;
@@ -1460,8 +1460,8 @@
 
         const videoSubText = () =>
             imageQueue.length > 1
-                ? `Video ${batchIndex + 1}/${imageQueue.length} · Wan 2.1 I2V`
-                : 'Wan 2.1 I2V · progreso real desde la GPU';
+                ? `Video ${batchIndex + 1}/${imageQueue.length} · Wan 2.2 I2V`
+                : 'Wan 2.2 I2V · progreso real desde la GPU';
 
         const handleServerProgress = (prog) => {
             if (!prog || !isVideoMode) return;
@@ -1480,7 +1480,7 @@
             } else if (prog.phase === 'setup') {
                 setProgressUi(
                     6,
-                    'Fase 1/3: Cargando modelo Wan 2.1 en la GPU (arranque en frío)...',
+                    'Fase 1/3: Cargando modelo Wan 2.2 en la GPU (arranque en frío)...',
                     `Cargando pesos · ${eta}`,
                     videoSubText()
                 );
@@ -1561,8 +1561,8 @@
                     ? ' · cara protegida'
                     : '';
                 subText = imageQueue.length > 1
-                    ? `Video ${batchIndex + 1}/${imageQueue.length} · Wan 2.1 I2V (${durLabel} c/u)${faceLabel}`
-                    : `Wan 2.1 I2V + LoRA (${durLabel} reales)${faceLabel}`;
+                    ? `Video ${batchIndex + 1}/${imageQueue.length} · Wan 2.2 I2V (${durLabel} c/u)${faceLabel}`
+                    : `Wan 2.2 I2V + LoRA (${durLabel} reales)${faceLabel}`;
                 if (!isGpuWarm && elapsedSec < 14) {
                     phaseText = 'Fase 1/3: Encendiendo GPU A100-80GB en Modal...';
                 } else if (pct < 82) {

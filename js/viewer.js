@@ -167,7 +167,7 @@
         const infoEl = document.getElementById('videoPresetInfo');
         const sampleLink = document.getElementById('presetSampleLink');
         if (labelEl) {
-            labelEl.textContent = `Demo Wan 2.1: ${activePreset.name} (${videoDurationSeconds}s)`;
+            labelEl.textContent = `Demo Wan 2.2: ${activePreset.name} (${videoDurationSeconds}s)`;
         }
         if (infoEl) {
             infoEl.textContent = `${activePreset.afterDesc} • ${videoDurationSeconds} seg`;

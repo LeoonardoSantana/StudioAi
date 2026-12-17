@@ -1190,10 +1190,9 @@ class VideoCore:
             prompt = self._sanitize_body_only_prompt(prompt)
             prompt = (
                 prompt
-                + ", keep the exact initial camera framing and head "
-                + "position, animate only torso, body, arms and legs, "
-                + "do not add new facial features or change the visible "
-                + "face region"
+                + ", keep the exact initial camera framing, the woman "
+                + "keeps her exact original face unchanged, do not redraw "
+                + "or alter her face or head in any way"
             )
             negative_prompt += (
                 ", invented face, new facial identity, changed facial "

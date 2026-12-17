@@ -1,6 +1,6 @@
 /**
  * Configuración global y catálogo de Presets para Estudio IA.
- * Motor: Wan 2.1 I2V 14B 480P Lightning + LoRAs de Civitai (cola asíncrona).
+ * Motor: Wan 2.2 I2V A14B Lightning 4-step + LoRAs (cola asíncrona).
  * App solo-video: la foto subida se anima directamente con el preset elegido.
  */
 (function (global) {
@@ -25,7 +25,7 @@
     };
     const PRESETS = [
         // =====================================================================
-        // 5 PRESETS DE VIDEO WAN 2.1 I2V CON LORAS REALES DE CIVITAI (CÁMARA FIJA)
+        // 5 PRESETS DE VIDEO CON LORAS REALES (CÁMARA FIJA)
         // =====================================================================
         {
             id: 'vid-breathing',
@@ -197,7 +197,7 @@
         },
     ];
     // =====================================================================
-    // PRESETS EXTRA DE VIDEO (WAN 2.1 I2V) — GENERADOS DESDE LA BIBLIOTECA
+    // PRESETS EXTRA DE VIDEO — GENERADOS DESDE LA BIBLIOTECA
     // DE LORAS DEL BACKEND. Formato compacto: se expanden con los defaults.
     // =====================================================================
     const VIDEO_LORA_DEFAULTS = {
@@ -475,7 +475,7 @@
             name: 'Desnudo Total Nativo +18', badge: 'LoRA 2.2: PullDown',
             beforeDesc: 'Foto con cualquier ropa',
             afterDesc: 'Se baja toda la ropa quedando desnuda por completo (cámara fija)',
-            prompt: 'The woman pulls down all her clothes, sliding her top and bottom down her body, the fabric moving downward away from her face, revealing her completely nude body, explicit uncensored, highly detailed realistic anatomy, natural sensual motion, her face stays identical and untouched keeping her exact original expression, soft natural lighting, detailed skin texture, photorealistic, static camera, no camera movement',
+            prompt: 'The woman immediately and quickly pulls down all her clothes right away, sliding her top and bottom down her body without hesitation, the fabric moving downward away from her face, she is completely nude within the first moments of the video and keeps posing nude, explicit uncensored, highly detailed realistic anatomy, natural sensual motion, her face stays identical and untouched keeping her exact original expression, soft natural lighting, detailed skin texture, photorealistic, static camera, no camera movement',
             themeColor: '#f43f5e', motionStyle: 'turn',
             bodyOnly: true, loraScale: 1.0,
         },
@@ -490,7 +490,7 @@
                 {
                     loraId: 'nsfw22_pulldown',
                     loraScale: 1.0,
-                    prompt: 'The woman pulls down all her clothes, sliding her top and bottom down her body, the fabric moving downward away from her face, revealing her completely nude body, explicit uncensored, highly detailed realistic anatomy, she ends standing still fully nude in a pose very close to her original position, her face stays identical and untouched keeping her exact original expression, soft natural lighting, detailed skin texture, photorealistic, static camera, no camera movement'
+                    prompt: 'The woman immediately and quickly pulls down all her clothes right away, sliding her top and bottom down her body without hesitation, the fabric moving downward away from her face, she is completely nude within the first moments and ends standing still fully nude in a pose very close to her original position, explicit uncensored, highly detailed realistic anatomy, her face stays identical and untouched keeping her exact original expression, soft natural lighting, detailed skin texture, photorealistic, static camera, no camera movement'
                 },
                 {
                     loraId: 'nsfw22_general',
@@ -522,7 +522,7 @@
         loraId: null,
         customLoraSelectable: true,
         name: `${8 + EXTRA_VIDEO_PRESETS.length}. ✨ Personalizado (Prompt Libre)`,
-        badge: 'Wan 2.1 Custom',
+        badge: 'Wan 2.2 Custom',
         beforeDesc: 'Cualquier foto',
         afterDesc: 'Video según tu propio prompt con el LoRA que elijas',
         prompt: 'The woman poses naturally for the camera, gentle sensual movement, looking at the viewer. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
@@ -575,7 +575,7 @@
         },
         'vid22-breasts': {
             desc: 'Pechos grandes y firmes con física natural — énfasis anatómico.',
-            tips: 'Cualquier foto con el pecho visible o semi-cubierto; medio cuerpo.',
+            tips: 'Funciona CON ropa (la aparta/descubre) o SIN ropa (los realza en movimiento). Mejor medio cuerpo con el pecho en encuadre.',
             inputType: 'native22'
         },
         'vid-breathing': {
