@@ -103,6 +103,16 @@ Migrado desde Wan 2.1 en diciembre 2026 tras validación A/B en dev
 - **Nativos 2.2 en pares high/low**: high→transformer, low→transformer_2,
   descargados bajo demanda al volumen. `nsfw22_missionary` mezcla autores
   (best-effort documentado en el registro).
+- **Sufijo body_only de CADENAS ≠ el de video simple**: el path de
+  cadenas tenia la version vieja ("do not add new facial features",
+  camera lock, "animate only torso") que vetaba parejas, zoom-out y
+  accion de escena — raiz del misionero flojo. Corregido en v5.1:
+  la cadena solo protege la cara de ella. Cualquier cambio futuro de
+  sufijos debe aplicarse a AMBOS paths (linea ~1194 y ~1275).
+- **LoRAs con trigger documentado deben llevarlo en el prompt**:
+  redflagcitymayor missionary = "A naked man and a naked woman having
+  sex. He thrusts his penis in and out of her vagina." Revisar README
+  del autor antes de registrar un LoRA nuevo.
 - **videoDurationBox**: cualquier cambio de UI debe verificar que los
   controles realmente se muestren — estuvo oculto (hidden sin unhide)
   durante semanas sin que nadie generara a 10/20s ni viera el toggle HD.
