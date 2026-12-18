@@ -1542,21 +1542,41 @@ class VideoEngine22(VideoCore):
             return [f"{lora_id}__h", f"{lora_id}__l"]
         return [lora_id]
 
+    def _adapter_present(self, name):
+        # diffusers >=0.30: get_list_adapters() -> {componente: [nombres]}
+        try:
+            for names in self.pipe.get_list_adapters().values():
+                if name in names:
+                    return True
+        except Exception:
+            pass
+        return False
+
     def _load_one_lora(self, lora_id):
         # Carga un lora (par nativo o single 2.1) sin tocar adapters ajenos.
+        # Idempotente: si ya esta inyectado no se recarga (recargar con el
+        # mismo nombre lanza "already in use" y deja estado inconsistente).
         try:
             if lora_id in WAN22_NATIVE_LORAS:
+                if self._adapter_present(
+                    f"{lora_id}__h"
+                ) and self._adapter_present(f"{lora_id}__l"):
+                    return True
                 pair = self._ensure_native_pair(lora_id)
                 if not pair:
                     return False
-                self.pipe.load_lora_weights(
-                    pair["high"], adapter_name=f"{lora_id}__h"
-                )
-                self.pipe.load_lora_weights(
-                    pair["low"],
-                    adapter_name=f"{lora_id}__l",
-                    load_into_transformer_2=True,
-                )
+                if not self._adapter_present(f"{lora_id}__h"):
+                    self.pipe.load_lora_weights(
+                        pair["high"], adapter_name=f"{lora_id}__h"
+                    )
+                if not self._adapter_present(f"{lora_id}__l"):
+                    self.pipe.load_lora_weights(
+                        pair["low"],
+                        adapter_name=f"{lora_id}__l",
+                        load_into_transformer_2=True,
+                    )
+                return True
+            if self._adapter_present(lora_id):
                 return True
             lpath = self._ensure_lora_path(lora_id)
             if lpath and os.path.exists(lpath):
@@ -1582,18 +1602,16 @@ class VideoEngine22(VideoCore):
                 and lora_id in WAN22_NATIVE_LORAS
             ):
                 specs.append(("nsfw22_general", 0.5))
+        # NUNCA borrar adapters: delete_adapters sobre pesos cuantizados
+        # torchao reconstruye capas y puede dejar tensores en CPU (crash
+        # "two devices" en el primer forward del experto afectado). Los
+        # adapters pesan poco (~150MB); set_adapters decide los activos y
+        # los inactivos simplemente no entran en la lista.
         wanted = {lid for lid, _ in specs}
         loaded_set = getattr(self, "_loaded_lora_ids", set())
-        for old in loaded_set - wanted:
-            for name in self._adapter_names_for(old):
-                try:
-                    self.pipe.delete_adapters(name)
-                except Exception as e:
-                    print("delete adapter warn:", e)
-        still = loaded_set & wanted
-        final_loaded = set(still)
+        final_loaded = set(loaded_set & wanted)
         for lid, _sc in specs:
-            if lid in still:
+            if lid in final_loaded:
                 continue
             if self._load_one_lora(lid):
                 final_loaded.add(lid)
