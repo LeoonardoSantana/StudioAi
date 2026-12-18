@@ -1272,10 +1272,9 @@ class VideoCore:
                     if face_mode == "body_only":
                         chunk_prompt = (
                             self._sanitize_body_only_prompt(chunk_prompt)
-                            + ", keep the exact initial camera framing and "
-                            + "head position, animate only torso, body, "
-                            + "arms and legs, do not add new facial features "
-                            + "or change the visible face region"
+                            + ", the woman keeps her exact original face "
+                            + "unchanged, do not redraw or alter her face "
+                            + "or head in any way"
                         )
                     chunk_lora_scale = step_lora_scale
                 else:

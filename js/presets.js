@@ -440,12 +440,12 @@
                 {
                     loraId: 'nsfw22_missionary',
                     loraScale: 1.0,
-                    prompt: 'The camera pulls back and zooms out to a wide full-body framing as the woman pulls down her clothes revealing her nude body and reclines back with her legs open, explicit uncensored, highly detailed realistic anatomy, inviting sexual pose, natural sensual motion, she keeps her exact original face and identity, soft natural lighting, detailed skin texture, photorealistic'
+                    prompt: 'The camera pulls back and zooms out to a wide full-body framing as the woman pulls down her clothes revealing her nude body and reclines back with her legs open in sexual invitation while a naked man positions himself on top of her, explicit uncensored, highly detailed realistic anatomy, natural sensual motion, she keeps her exact original face and identity, soft natural lighting, detailed skin texture, photorealistic'
                 },
                 {
                     loraId: 'nsfw22_missionary',
                     loraScale: 1.0,
-                    prompt: 'The woman has vaginal sex in missionary position with a man on top of her, rhythmic thrusting penetration, realistic explicit uncensored anatomy, natural breast motion with each thrust, her expression of intense pleasure, she keeps her exact original face and identity, soft natural lighting, detailed skin texture, photorealistic, static camera, no camera movement'
+                    prompt: 'A naked man and a naked woman having sex. He thrusts his penis in and out of her vagina. Missionary position with the man on top, rhythmic deep thrusting penetration, realistic explicit uncensored anatomy, natural breast motion with each thrust, her expression of intense pleasure, she keeps her exact original face and identity, soft natural lighting, detailed skin texture, photorealistic, static camera, no camera movement'
                 }
             ],
             themeColor: '#f43f5e', motionStyle: 'breathing',
