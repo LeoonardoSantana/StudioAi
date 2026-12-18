@@ -475,95 +475,124 @@
         );
 
         const VIDEO_GROUPS = [
-            ['native22', '🚀 NUEVO — NATIVOS WAN 2.2 (máxima calidad, necesitan foto explícita)'],
-            ['undress', '🔓 ACEPTA ROPA — el video genera el desnudo'],
-            ['nude', '🔥 NECESITA FOTO DESNUDA — solo anima lo que ya se ve en la imagen'],
-            ['any', '✨ FUNCIONA CON CUALQUIER FOTO']
+            ['native22', '🚀 Nativos Wan 2.2', 'máxima calidad'],
+            ['undress', '🔓 Acepta ropa', 'el video genera el desnudo'],
+            ['nude', '🔥 Necesita foto desnuda', 'anima lo que ya se ve'],
+            ['any', '✨ Cualquier foto', '']
         ];
-        if (state.currentFilter === 'video') {
-            const order = { native22: 0, undress: 1, nude: 2, any: 3 };
-            filtered.sort(
-                (a, b) =>
-                    (order[a.inputType] !== undefined
-                        ? order[a.inputType]
-                        : 2) -
-                    (order[b.inputType] !== undefined
-                        ? order[b.inputType]
-                        : 2)
-            );
+        const order = { native22: 0, undress: 1, nude: 2, any: 3 };
+        filtered.sort(
+            (a, b) =>
+                (order[a.inputType] !== undefined ? order[a.inputType] : 2) -
+                (order[b.inputType] !== undefined ? order[b.inputType] : 2)
+        );
+
+        // Estado de acordeon por grupo: nativos abierto por defecto.
+        if (!state.groupOpen) {
+            state.groupOpen = { native22: true, undress: false, nude: false, any: false };
         }
-        let lastGroup = null;
+        // Si el preset seleccionado esta en un grupo cerrado, abrirlo.
+        if (state.currentPreset) {
+            const selGrp = state.currentPreset.inputType || 'any';
+            if (state.groupOpen[selGrp] === false) state.groupOpen[selGrp] = true;
+        }
 
-        filtered.forEach((preset) => {
-            const isSelected = state.currentPreset && state.currentPreset.id === preset.id;
-            const isVideo = preset.category === 'video';
+        const groups = new Map();
+        filtered.forEach((p) => {
+            const g = p.inputType || 'any';
+            if (!groups.has(g)) groups.set(g, []);
+            groups.get(g).push(p);
+        });
 
-            if (isVideo) {
-                const grp = preset.inputType || 'any';
-                const meta = VIDEO_GROUPS.find(([k]) => k === grp);
-                if (meta && grp !== lastGroup) {
-                    lastGroup = grp;
-                    const gheader = document.createElement('div');
-                    gheader.className =
-                        'sm:col-span-2 text-[11px] font-bold uppercase tracking-wide text-slate-300 bg-slate-900/80 border border-slate-800/70 rounded-lg px-2.5 py-1.5 mt-2 first:mt-0';
-                    gheader.textContent = meta[1];
-                    grid.appendChild(gheader);
-                }
+        VIDEO_GROUPS.forEach(([key, title, subtitle]) => {
+            const items = groups.get(key);
+            if (!items || !items.length) return;
+            const open = state.groupOpen[key] !== false;
+
+            const gwrap = document.createElement('div');
+            gwrap.className = 'rounded-xl border border-slate-800/80 bg-slate-950/60 overflow-hidden';
+
+            const gh = document.createElement('button');
+            gh.type = 'button';
+            gh.className = 'w-full flex items-center justify-between gap-2 px-2.5 py-2 text-left hover:bg-slate-900/70 transition';
+            gh.innerHTML =
+                `<span class="text-[11px] font-bold text-slate-200">${title}` +
+                (subtitle ? ` <span class="text-[10px] font-normal text-slate-500">— ${subtitle}</span>` : '') +
+                `</span>` +
+                `<span class="flex items-center gap-1.5 shrink-0">` +
+                `<span class="text-[10px] text-slate-500 font-mono">${items.length}</span>` +
+                `<span class="text-slate-400 text-xs transition-transform ${open ? '' : '-rotate-90'}">▾</span>` +
+                `</span>`;
+            gh.addEventListener('click', () => {
+                state.groupOpen[key] = !open;
+                renderPresets();
+            });
+            gwrap.appendChild(gh);
+
+            if (open) {
+                const list = document.createElement('div');
+                list.className = 'border-t border-slate-800/70 divide-y divide-slate-800/50';
+                items.forEach((preset) => {
+                    const isSelected = state.currentPreset && state.currentPreset.id === preset.id;
+                    const row = document.createElement('div');
+                    row.dataset.presetId = preset.id;
+                    row.className = `cursor-pointer transition px-2.5 py-1.5 ${
+                        isSelected
+                            ? 'bg-indigo-950/60 border-l-2 border-indigo-500'
+                            : 'hover:bg-slate-900/60 border-l-2 border-transparent'
+                    }`;
+                    row.addEventListener('click', () => selectPreset(preset.id));
+
+                    const line = document.createElement('div');
+                    line.className = 'flex items-center justify-between gap-2';
+
+                    const titleSpan = document.createElement('span');
+                    titleSpan.className = 'text-[11px] font-semibold ' + (isSelected ? 'text-indigo-200' : 'text-slate-200');
+                    titleSpan.textContent = preset.name;
+
+                    const badgeSpan = document.createElement('span');
+                    badgeSpan.className = 'text-[9px] px-1.5 py-px rounded font-semibold shrink-0';
+                    badgeSpan.style.background = `${preset.themeColor}20`;
+                    badgeSpan.style.color = preset.themeColor;
+                    badgeSpan.style.border = `1px solid ${preset.themeColor}40`;
+                    badgeSpan.textContent = preset.badge;
+
+                    line.appendChild(titleSpan);
+                    line.appendChild(badgeSpan);
+                    row.appendChild(line);
+
+                    if (isSelected) {
+                        const det = document.createElement('div');
+                        det.className = 'mt-1 pl-0.5 space-y-0.5';
+                        const descP = document.createElement('p');
+                        descP.className = 'text-[10px] text-slate-400 leading-snug';
+                        descP.textContent = preset.desc || preset.afterDesc;
+                        det.appendChild(descP);
+                        if (preset.tips) {
+                            const tipsP = document.createElement('p');
+                            tipsP.className = 'text-[9px] text-slate-500 italic leading-snug';
+                            tipsP.textContent = `📷 ${preset.tips}`;
+                            det.appendChild(tipsP);
+                        }
+                        if (preset.previewLink) {
+                            const link = document.createElement('a');
+                            link.href = preset.previewLink;
+                            link.target = '_blank';
+                            link.rel = 'noopener noreferrer';
+                            link.className = 'text-[10px] font-bold text-fuchsia-400 hover:text-fuchsia-300 transition inline-block mt-0.5';
+                            link.textContent = '🎬 Ver ejemplo real ↗';
+                            link.addEventListener('click', (e) => e.stopPropagation());
+                            det.appendChild(link);
+                        }
+                        row.appendChild(det);
+                    }
+
+                    list.appendChild(row);
+                });
+                gwrap.appendChild(list);
             }
 
-            const card = document.createElement('div');
-            card.dataset.presetId = preset.id;
-            card.className = `p-3 rounded-xl border cursor-pointer transition flex flex-col justify-between gap-1.5 ${
-                isSelected
-                    ? 'bg-indigo-950/60 border-indigo-500 shadow-md'
-                    : 'bg-slate-950/70 border-slate-800/90 hover:border-slate-600'
-            }`;
-            card.addEventListener('click', () => selectPreset(preset.id));
-
-            const header = document.createElement('div');
-            header.className = 'flex items-center justify-between gap-2';
-
-            const titleSpan = document.createElement('span');
-            titleSpan.className = 'text-xs font-bold text-white';
-            titleSpan.textContent = preset.name;
-
-            const badgeSpan = document.createElement('span');
-            badgeSpan.className = 'text-[10px] px-2 py-0.5 rounded-md font-semibold shrink-0';
-            badgeSpan.style.background = `${preset.themeColor}20`;
-            badgeSpan.style.color = preset.themeColor;
-            badgeSpan.style.border = `1px solid ${preset.themeColor}40`;
-            badgeSpan.textContent = `${isVideo ? '🎬 ' : '✨ '}${preset.badge}`;
-
-            header.appendChild(titleSpan);
-            header.appendChild(badgeSpan);
-
-            const descP = document.createElement('p');
-            descP.className = 'text-[11px] text-slate-400';
-            descP.textContent = preset.desc || preset.afterDesc;
-
-            card.appendChild(header);
-            card.appendChild(descP);
-
-            if (preset.tips) {
-                const tipsP = document.createElement('p');
-                tipsP.className = 'text-[10px] text-slate-500 italic';
-                tipsP.textContent = `📷 ${preset.tips}`;
-                card.appendChild(tipsP);
-            }
-
-            if (preset.previewLink) {
-                const link = document.createElement('a');
-                link.href = preset.previewLink;
-                link.target = '_blank';
-                link.rel = 'noopener noreferrer';
-                link.className =
-                    'text-[10px] font-bold text-fuchsia-400 hover:text-fuchsia-300 transition w-fit';
-                link.textContent = '🎬 Ver ejemplo real ↗';
-                link.addEventListener('click', (e) => e.stopPropagation());
-                card.appendChild(link);
-            }
-
-            grid.appendChild(card);
+            grid.appendChild(gwrap);
         });
     }
 
@@ -769,6 +798,13 @@
         }
         if (loraValEl && typeof preset.loraScale === 'number') {
             loraValEl.textContent = String(preset.loraScale);
+        }
+
+        // Auto-stacking: el potenciador anatomico aplica solo a nativos
+        // 2.2; se activa solo con ellos y se desactiva con los clasicos.
+        const stackEl = document.getElementById('stackGeneral');
+        if (stackEl) {
+            stackEl.checked = preset.inputType === 'native22';
         }
 
         syncChainDurationUi(preset);

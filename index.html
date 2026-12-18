@@ -26,7 +26,7 @@
 <body class="bg-slate-950 text-slate-100 font-sans min-h-screen min-h-[100dvh] flex flex-col">
 
     <!-- Barra Superior Limpia -->
-    <header class="safe-top border-b border-slate-800/80 bg-slate-900/90 backdrop-blur sticky top-0 z-30">
+    <header class="safe-top border-b border-slate-800/80 bg-slate-900/90 backdrop-blur sticky top-0 z-40">
         <div class="max-w-6xl mx-auto px-3 sm:px-4 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
             <div class="flex items-center gap-2.5 min-w-0">
                 <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center font-bold text-white shadow-md shadow-indigo-500/20">
@@ -36,7 +36,7 @@
                     <div class="flex items-center gap-2">
                         <h1 class="text-base font-bold tracking-tight text-white">Studio AI</h1>
                         <span class="hidden md:inline-block text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-300 border border-pink-500/30">
-                            v4.7
+                            v4.8
                         </span>
                     </div>
                 </div>
@@ -329,7 +329,7 @@
         <section class="lg:col-span-7 flex flex-col gap-5" aria-label="Visor, presets e historial">
 
             <!-- VISOR INTERACTIVO (Referencias Fijas Antes/Después, Resultado o Video) -->
-            <div id="viewerCard" class="scroll-mt-20 bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-col gap-3 shadow-xl">
+            <div id="viewerCard" class="scroll-mt-20 relative z-0 isolate bg-slate-900 border border-slate-800 rounded-2xl p-3 sm:p-4 flex flex-col gap-3 shadow-xl">
                 <!-- Lienzo Principal -->
                 <div class="relative w-full h-[58vh] min-h-[300px] max-h-[460px] md:h-[480px] md:max-h-none lg:h-[420px] bg-slate-950 rounded-xl overflow-hidden border border-slate-800 flex items-center justify-center select-none">
 
@@ -377,7 +377,7 @@
                 </div>
 
                 <!-- Tarjetas de Presets Limpias -->
-                <div id="presetsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[65vh] sm:max-h-[460px] lg:max-h-[340px] overflow-y-auto overscroll-contain pr-1">
+                <div id="presetsGrid" class="flex flex-col gap-2 max-h-[70vh] sm:max-h-[520px] overflow-y-auto overscroll-contain pr-1">
                     <!-- Renderizado dinámico por js/app.js -->
                 </div>
             </div>

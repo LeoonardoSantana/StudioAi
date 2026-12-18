@@ -13,6 +13,9 @@
     const DEFAULT_NEGATIVE_PROMPT = `${POSE_PRESERVE_NEGATIVE}, ${ANATOMY_NEGATIVE}`;
     const WAN_NEGATIVE_PROMPT =
         'lowres, blurry, overexposed, worst quality, low quality, deformed, distorted anatomy, morphing face, changing identity, extra limbs, extra fingers, repetitive motion, looping animation, identical repeated frames, frozen, motionless, sudden scene change, camera zoom, camera pan, moving background, watermark, text, changed expression, different facial expression, exaggerated motion, cartoon physics, rubber body, hand covering face, fabric covering face';
+    const WAN_NEGATIVE_ZOOMABLE = WAN_NEGATIVE_PROMPT
+        .replace('camera zoom, camera pan, moving background, ', '')
+        .replace('sudden scene change, ', '');
     const PRESET_EXAMPLE_BASE = 'assets/presets';
     const DEFAULT_EXAMPLE_BEFORE = [
         'assets/base/base_usuario',
@@ -255,7 +258,7 @@
             themeColor: '#e11d48', motionStyle: 'breathing'
         },
                         {
-            id: 'vid-orgasm-t2v', loraId: 'orgasm_t2v',
+            id: 'vid-orgasm-t2v', hidden: true, loraId: 'orgasm_t2v',
             name: 'Orgasmo Alternativo +18', badge: 'LoRA: Orgasm v2 T2V',
             beforeDesc: 'Foto desnuda',
             afterDesc: 'Variante de orgasmo entrenada en T2V',
@@ -263,7 +266,7 @@
             themeColor: '#9f1239', motionStyle: 'breathing'
         },
                         {
-            id: 'vid-squirt', loraId: 'squirt_i2v',
+            id: 'vid-squirt', hidden: true, loraId: 'squirt_i2v',
             name: 'Squirting +18', badge: 'LoRA: Squirt I2V',
             beforeDesc: 'Foto desnuda',
             afterDesc: 'Eyaculación femenina durante el clímax',
@@ -271,7 +274,7 @@
             themeColor: '#06b6d4', motionStyle: 'loop'
         },
         {
-            id: 'vid-jelly-hips', loraId: 'jelly_hips',
+            id: 'vid-jelly-hips', hidden: true, loraId: 'jelly_hips',
             name: 'Caderas con Física Suave', badge: 'LoRA: Jelly Hips',
             beforeDesc: 'Foto de pie o de cuerpo completo',
             afterDesc: 'Mueve las caderas con rebote suave de piel',
@@ -279,7 +282,7 @@
             themeColor: '#14b8a6', motionStyle: 'loop'
         },
         {
-            id: 'vid-fingering', loraId: 'fingering',
+            id: 'vid-fingering', hidden: true, loraId: 'fingering',
             name: 'Masturbación con Dedos +18', badge: 'LoRA: Fingering I2V',
             beforeDesc: 'Foto desnuda o semidesnuda',
             afterDesc: 'Se toca íntimamente con expresión de placer',
@@ -287,7 +290,7 @@
             themeColor: '#f472b6', motionStyle: 'breathing'
         },
                 {
-            id: 'vid-solo-fem', loraId: 'female_masturbation',
+            id: 'vid-solo-fem', hidden: true, loraId: 'female_masturbation',
             name: 'Masturbación Femenina +18', badge: 'LoRA: Solo Female',
             beforeDesc: 'Foto desnuda o reclinada',
             afterDesc: 'Se masturba sola hasta el clímax',
@@ -295,7 +298,7 @@
             themeColor: '#f0abfc', motionStyle: 'breathing'
         },
                                         {
-            id: 'vid-squirt-shura', loraId: 'squirt_shura',
+            id: 'vid-squirt-shura', hidden: true, loraId: 'squirt_shura',
             name: 'Squirting (shura) +18', badge: 'LoRA: Squirt v2',
             beforeDesc: 'Foto desnuda',
             afterDesc: 'Variante de squirting estilo shura',
@@ -303,7 +306,7 @@
             themeColor: '#38bdf8', motionStyle: 'loop'
         },
         {
-            id: 'vid-lactate', loraId: 'lactate_shura',
+            id: 'vid-lactate', hidden: true, loraId: 'lactate_shura',
             name: 'Lactancia +18', badge: 'LoRA: Lactating',
             beforeDesc: 'Foto con pecho descubierto',
             afterDesc: 'Los pezones expulsan leche al presionar',
@@ -311,7 +314,7 @@
             themeColor: '#f8fafc', motionStyle: 'breathing'
         },
                 {
-            id: 'vid-hand-panties', loraId: 'hand_panties',
+            id: 'vid-hand-panties', hidden: true, loraId: 'hand_panties',
             name: 'Mano en las Bragas +18', badge: 'LoRA: Hand in Panties',
             beforeDesc: 'Foto con bragas visibles',
             afterDesc: 'Mete la mano dentro de las bragas',
@@ -327,7 +330,7 @@
             themeColor: '#c084fc', motionStyle: 'breathing'
         },
                                         {
-            id: 'vid-two-fingers', loraId: 'two_fingers',
+            id: 'vid-two-fingers', hidden: true, loraId: 'two_fingers',
             name: 'Dos Dedos +18', badge: 'LoRA: Two Fingers',
             beforeDesc: 'Foto desnuda',
             afterDesc: 'Penetración con dos dedos',
@@ -335,7 +338,7 @@
             themeColor: '#f472b6', motionStyle: 'breathing'
         },
         {
-            id: 'vid-genitals', loraId: 'genitals_helper',
+            id: 'vid-genitals', hidden: true, loraId: 'genitals_helper',
             name: 'Detalle Genital +18', badge: 'LoRA: Genitals Helper',
             beforeDesc: 'Cualquier foto del acto',
             afterDesc: 'Mejora el detalle anatómico genital del video',
@@ -351,7 +354,7 @@
             themeColor: '#22d3ee', motionStyle: 'turn'
         },
         {
-            id: 'vid-dogeza', loraId: 'dogeza',
+            id: 'vid-dogeza', hidden: true, loraId: 'dogeza',
             name: 'Reverencia Dogeza', badge: 'LoRA: Dogeza',
             beforeDesc: 'Foto de pie o arrodillada',
             afterDesc: 'Se inclina en reverencia profunda',
@@ -367,7 +370,7 @@
             themeColor: '#34d399', motionStyle: 'loop'
         },
                 {
-            id: 'vid-hand-panties-v3', loraId: 'hand_panties_v3',
+            id: 'vid-hand-panties-v3', hidden: true, loraId: 'hand_panties_v3',
             name: 'Mano en Bragas v3 +18', badge: 'LoRA: Panties v3',
             beforeDesc: 'Foto con bragas',
             afterDesc: 'Variante v3 de mano dentro de las bragas',
@@ -383,7 +386,7 @@
             themeColor: '#f87171', motionStyle: 'breathing'
         },
                 {
-            id: 'vid-innie', loraId: 'innie_pussy_t2v',
+            id: 'vid-innie', hidden: true, loraId: 'innie_pussy_t2v',
             name: 'Primer Plano Íntimo +18', badge: 'LoRA: Innie T2V',
             beforeDesc: 'Foto con piernas abiertas',
             afterDesc: 'Primer plano detallado de la vulva',
@@ -437,7 +440,7 @@
                 {
                     loraId: 'nsfw22_missionary',
                     loraScale: 1.0,
-                    prompt: 'The woman pulls down her clothes revealing her nude body and reclines back with her legs open, explicit uncensored, highly detailed realistic anatomy, inviting sexual pose, natural sensual motion, she keeps her exact original face and identity, soft natural lighting, detailed skin texture, photorealistic, static camera, no camera movement'
+                    prompt: 'The camera pulls back and zooms out to a wide full-body framing as the woman pulls down her clothes revealing her nude body and reclines back with her legs open, explicit uncensored, highly detailed realistic anatomy, inviting sexual pose, natural sensual motion, she keeps her exact original face and identity, soft natural lighting, detailed skin texture, photorealistic'
                 },
                 {
                     loraId: 'nsfw22_missionary',
@@ -447,6 +450,7 @@
             ],
             themeColor: '#f43f5e', motionStyle: 'breathing',
             bodyOnly: true,
+            negativePrompt: WAN_NEGATIVE_ZOOMABLE,
         },
         {
             id: 'vid22-pov',
@@ -459,7 +463,7 @@
                 {
                     loraId: 'nsfw22_pov',
                     loraScale: 1.0,
-                    prompt: 'The woman pulls down her clothes revealing her completely nude body and opens her legs toward the camera, explicit uncensored, highly detailed realistic anatomy of her vulva, inviting sexual pose, she keeps her exact original face and identity, soft natural lighting, detailed skin texture, photorealistic, static camera, no camera movement'
+                    prompt: 'The camera pulls back and zooms out to a wide full-body framing as the woman pulls down her clothes revealing her completely nude body and lies back opening her legs toward the camera, explicit uncensored, highly detailed realistic anatomy of her vulva, inviting sexual pose, she keeps her exact original face and identity, soft natural lighting, detailed skin texture, photorealistic'
                 },
                 {
                     loraId: 'nsfw22_pov',
@@ -469,6 +473,7 @@
             ],
             themeColor: '#f43f5e', motionStyle: 'breathing',
             bodyOnly: true,
+            negativePrompt: WAN_NEGATIVE_ZOOMABLE,
         },
         {
             id: 'vid22-pulldown', loraId: 'nsfw22_pulldown',
@@ -511,24 +516,11 @@
             bodyOnly: true, loraScale: 1.0,
         },
     ];
-    EXTRA_VIDEO_PRESETS.forEach((cfg, idx) => {
+    EXTRA_VIDEO_PRESETS.filter((cfg) => !cfg.hidden).forEach((cfg, idx) => {
         PRESETS.push(Object.assign({}, VIDEO_LORA_DEFAULTS, cfg, {
             name: `${8 + idx}. ${cfg.name}`
         }));
     });
-    // Preset final totalmente personalizable (prompt libre + LoRA a elección)
-    PRESETS.push(Object.assign({}, VIDEO_LORA_DEFAULTS, {
-        id: 'vid-custom',
-        loraId: null,
-        customLoraSelectable: true,
-        name: `${8 + EXTRA_VIDEO_PRESETS.length}. ✨ Personalizado (Prompt Libre)`,
-        badge: 'Wan 2.2 Custom',
-        beforeDesc: 'Cualquier foto',
-        afterDesc: 'Video según tu propio prompt con el LoRA que elijas',
-        prompt: 'The woman poses naturally for the camera, gentle sensual movement, looking at the viewer. Static camera, no zoom. Soft natural lighting, detailed skin texture, photorealistic, smooth continuous motion.',
-        themeColor: '#facc15',
-        motionStyle: 'breathing'
-    }));
     // Nativos 2.2: numeracion N1-N5 propia, sin tocar la numeracion existente
     NATIVE22_PRESETS.forEach((cfg, idx) => {
         PRESETS.push(Object.assign({}, VIDEO_LORA_DEFAULTS, cfg, {
