@@ -491,11 +491,6 @@
         if (!state.groupOpen) {
             state.groupOpen = { native22: true, undress: false, nude: false, any: false };
         }
-        // Si el preset seleccionado esta en un grupo cerrado, abrirlo.
-        if (state.currentPreset) {
-            const selGrp = state.currentPreset.inputType || 'any';
-            if (state.groupOpen[selGrp] === false) state.groupOpen[selGrp] = true;
-        }
 
         const groups = new Map();
         filtered.forEach((p) => {
@@ -770,6 +765,13 @@
 
         state.currentPreset = preset;
         state.currentMode = preset.mode;
+
+        // Abrir el grupo del preset elegido — solo al seleccionar,
+        // asi el usuario puede colapsarlo manualmente despues.
+        if (!state.groupOpen) {
+            state.groupOpen = { native22: true, undress: false, nude: false, any: false };
+        }
+        state.groupOpen[preset.inputType || 'any'] = true;
 
         const badgeEl = document.getElementById('activePresetBadge');
         const promptEl = document.getElementById('prompt');
