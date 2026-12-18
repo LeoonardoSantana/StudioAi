@@ -971,7 +971,7 @@
 
         if (items.length === 0) {
             gallery.innerHTML = `
-                <div class="col-span-full py-6 text-center border border-dashed border-slate-800 rounded-xl text-xs text-slate-500">
+                <div class="w-full py-6 text-center border border-dashed border-slate-800 rounded-xl text-xs text-slate-500 shrink-0">
                     Aún no hay resultados guardados. Cada video (Wan 2.2) aparecerá aquí automáticamente.
                 </div>
             `;
@@ -982,7 +982,7 @@
         items.forEach((item) => {
             const card = document.createElement('div');
             card.className =
-                'bg-slate-950 border border-slate-800 rounded-xl overflow-hidden flex flex-col justify-between group hover:border-indigo-500/60 transition';
+                'w-44 sm:w-52 shrink-0 snap-start bg-slate-950 border border-slate-800 rounded-xl overflow-hidden flex flex-col justify-between group hover:border-indigo-500/60 transition';
 
             const isVidPreset = item.type === 'video';
             const isVideoStream =
@@ -991,7 +991,7 @@
 
             const mediaWrapper = document.createElement('div');
             mediaWrapper.className =
-                'relative h-28 bg-slate-900 flex items-center justify-center overflow-hidden cursor-pointer';
+                'relative h-36 bg-slate-900 flex items-center justify-center overflow-hidden cursor-pointer';
             mediaWrapper.addEventListener('click', () => previewFromVault(item.id));
 
             if (isVideoStream) {
@@ -1029,10 +1029,14 @@
             body.className = 'p-2 flex flex-col gap-1.5';
 
             const metaRow = document.createElement('div');
-            metaRow.className = 'flex items-center justify-between gap-1';
+            metaRow.className = 'flex flex-col gap-0.5';
 
             const titleSpan = document.createElement('span');
-            titleSpan.className = 'text-[10px] font-semibold text-slate-200 truncate';
+            titleSpan.className = 'text-[11px] font-bold text-slate-100 leading-tight';
+            titleSpan.style.display = '-webkit-box';
+            titleSpan.style.webkitLineClamp = '2';
+            titleSpan.style.webkitBoxOrient = 'vertical';
+            titleSpan.style.overflow = 'hidden';
             titleSpan.title = item.presetName || 'Personalizado';
             titleSpan.textContent = item.presetName || 'Personalizado';
 
